@@ -1,10 +1,10 @@
 # 安装与更换 Termux
 
-2026-11-11：当前为 r3.6-rc1 发布候选。[运行身份](CURRENT-STATE.md)、[候选说明与未达标项](r3.6-release.md)为准。本页分清“换 Termux、保留 Debian”与“新建整个 Linux 环境”。
+当前桥接版本为 r3.7。配套 APK、XFCE 设置与验证范围见[发布说明](r3.7-release.md)，已部署设备的实际路径见[当前状态](CURRENT-STATE.md)。
 
 ## 换 Termux，保留已有 Debian/rootfs
 
-适用：本机 `/data/linux/debian` 和 `/opt/pad7spro-gpu-fps-20261017` 仍在，root 可用，Android 端已有本项目 X11 APK。换 Termux 不需要重新编译 GPU 库。rootfs 必须放在新旧 Termux 之外的持久目录；卸载会删除的应用私有数据应先自行保存。
+适用于仍保留 `/data/linux/debian` 及其中 GPU 前缀的设备，需有 root 权限和配套的 Android X11 APK。换 Termux 时可以复用该前缀。rootfs 应放在新旧 Termux 之外的持久目录，并先保存 Termux 应用私有目录中的个人数据。
 
 保存工作后正常结束旧桌面，再使用新 Termux；不要让两个 Termux 同时管理一个 rootfs，旧启动器的退出清理会影响共享桌面。
 
@@ -91,6 +91,6 @@ bash scripts/install-global-env.sh --prefix "$bridge_prefix" \
 
 ## 升级 X11 和回退
 
-APK 和 loader 应使用同源产物，并核对 APK 证书、完整哈希及新进程实际映射。当前设备的 rc1 已安装，安装前 APK 已备份，前端/server 新进程映射一致。其他设备或干净 Termux 不应假设已安装；APK 更新会重启 X11 服务，应先保存桌面工作并按设备的安全切换流程执行。
+APK 和 loader 应使用同源产物。当前设备已核对 r3.7 配套 APK 的证书、完整哈希以及前端和独立 X 服务端的映射。全新安装时先核对本机是否已有对应版本。换包会中断 X11 桌面，先保存工作再按[切换和回退步骤](tablet-handoff.md)操作。
 
 Linux 链接、Termux 文件、APK 是独立回退对象。不要全局 pkill、覆盖映射库、关闭系统服务或自动降到软件渲染。旧安装全文保存在 [历史快照](history/2026-11-11-setup-before-termux-bootstrap.md)。

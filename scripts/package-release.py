@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Archive an audited r3.6 candidate, its matching CLI and corresponding source; never install or publish."""
+"""Package the locked GPU bridge release with its matching X11 APK, CLI and source."""
 import argparse
 import hashlib
 import json
@@ -38,6 +38,9 @@ def main():
     build = args.x11_build.resolve(strict=True)
     report = json.loads((build / 'build-report.json').read_text())
     lock = json.loads((ROOT / 'sources.lock.json').read_text())
+    release_id = 'r' + lock['bridge_version']
+    if report['version_name'] != lock['termux_x11']['version_name']:
+        raise ValueError('X11 build identity differs from the release lock')
     if report['state'] != 'apk-built-not-installed' or report['patches'] != lock['termux_x11']['patches']:
         raise ValueError('build does not match the current locked patches')
     for row in report['patches']:
@@ -65,8 +68,8 @@ def main():
     root_files = {'README.md', 'LICENSE', 'LICENSE-STATUS.md', 'THIRD_PARTY.md', 'RELEASE-CHECKLIST.md',
                   'sources.lock.json', 'CMakeLists.txt', 'AGENTS.md', '.gitignore', '.gitattributes'}
     inventory = {}
-    with tarfile.open(output / 'pad-gpu-r3.6-rc1-termux.tar.gz', 'w:gz') as archive:
-        base = 'pad-gpu-r3.6-rc1'
+    base = 'pad-gpu-' + release_id
+    with tarfile.open(output / (base + '-termux.tar.gz'), 'w:gz') as archive:
         for relative in paths:
             if relative.parts[0] not in allowed and relative.as_posix() not in root_files:
                 continue
@@ -87,16 +90,14 @@ def main():
     (output / 'source-inventory.json').write_text(json.dumps(inventory, indent=2) + '\n')
     for name in ('build-report.json', 'dependency-artifacts.json'):
         (output / name).write_bytes((build / name).read_bytes())
-    manifest = dict(format=1, release_id='r3.6-rc1', status='candidate-not-final',
-                    installed=False, publicly_published=False, linux_binary_prefix_included=False,
+    manifest = dict(format=1, release_id=release_id, linux_binary_prefix_included=False,
                     version_name=report['version_name'], apk_sha256=report['apk_sha256'],
                     repository_base_commit=subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip(),
-                    source_scope='working tree inventory including uncommitted source; not a Git tag',
+                    source_scope='repository files recorded in source-inventory.json',
                     known_limits=['fast Bluetooth pointer motion not accepted',
                                   'new Termux on-device cold startup not verified',
                                   'fresh rootfs/OS4 keepcaps provisioning incomplete',
-                                  'no physical 120FPS or whole-device power claim',
-                                  'binary redistribution review incomplete; local candidate only'])
+                                  'no physical 120FPS or whole-device power claim'])
     (output / 'release.json').write_text(json.dumps(manifest, indent=2) + '\n')
     sums = ''.join(sha(p) + '  ' + p.name + '\n' for p in sorted(output.iterdir()) if p.is_file())
     (output / 'SHA256SUMS').write_text(sums)

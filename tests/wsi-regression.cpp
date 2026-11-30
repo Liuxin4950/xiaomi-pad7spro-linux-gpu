@@ -76,6 +76,13 @@ bool submitted = false;
 bool waiting_for_current_frame = false;
 
 template <class T> T handle() { return reinterpret_cast<T>(++next_handle); }
+template <class T> T *version_reply()
+{
+   auto *reply = static_cast<T *>(calloc(1, sizeof(T)));
+   reply->major_version = 1;
+   reply->minor_version = 2;
+   return reply;
+}
 void require(bool value, const char *message)
 {
    if (!value) throw std::runtime_error(message);
@@ -281,6 +288,10 @@ VKAPI_ATTR void VKAPI_CALL format_properties(VkPhysicalDevice, VkFormat, VkForma
      VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT; }
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL instance_proc(VkInstance, const char *name)
 {
+   if (!strcmp(name, "vkGetPhysicalDeviceProperties"))
+      return reinterpret_cast<PFN_vkVoidFunction>(+[](VkPhysicalDevice, VkPhysicalDeviceProperties *p) {
+         *p = {}; p->limits.maxImageDimension2D = 4096;
+      });
    if (!strcmp(name, "vkGetPhysicalDeviceQueueFamilyProperties2KHR"))
       return reinterpret_cast<PFN_vkVoidFunction>(queue_properties);
    if (!strcmp(name, "vkGetPhysicalDeviceFormatProperties2KHR"))
@@ -310,7 +321,8 @@ struct fixture
    }
    fixture() : instance(create_instance(allocator)),
       device(instance, physical_handle, nullptr, device_table(allocator), loader_data, allocator),
-      surface(wsi::x11::surface::init_parameters{allocator, reinterpret_cast<xcb_connection_t *>(1), 1}) {}
+      surface(wsi::x11::surface::init_parameters{allocator, reinterpret_cast<xcb_connection_t *>(1), 1})
+   { require(surface.init(), "X11 surface initialization"); }
    std::unique_ptr<wsi::x11::swapchain> create(bool deferred, VkPresentModeKHR mode = VK_PRESENT_MODE_MAILBOX_KHR,
                                                 VkSwapchainKHR ancestor = VK_NULL_HANDLE, VkFormat format = VK_FORMAT_R8G8B8A8_UNORM)
    {
@@ -349,9 +361,15 @@ xcb_generic_event_t *xcb_poll_for_special_event(xcb_connection_t *, xcb_special_
    return event;
 }
 xcb_get_geometry_cookie_t xcb_get_geometry(xcb_connection_t *, xcb_drawable_t) { return {1}; }
+xcb_dri3_query_version_cookie_t xcb_dri3_query_version_unchecked(xcb_connection_t *, uint32_t, uint32_t) { return {1}; }
+xcb_dri3_query_version_reply_t *xcb_dri3_query_version_reply(xcb_connection_t *, xcb_dri3_query_version_cookie_t, xcb_generic_error_t **)
+{ return version_reply<xcb_dri3_query_version_reply_t>(); }
+xcb_present_query_version_cookie_t xcb_present_query_version_unchecked(xcb_connection_t *, uint32_t, uint32_t) { return {1}; }
+xcb_present_query_version_reply_t *xcb_present_query_version_reply(xcb_connection_t *, xcb_present_query_version_cookie_t, xcb_generic_error_t **)
+{ return version_reply<xcb_present_query_version_reply_t>(); }
 xcb_get_geometry_reply_t *xcb_get_geometry_reply(xcb_connection_t *, xcb_get_geometry_cookie_t, xcb_generic_error_t **) {
    auto r = static_cast<xcb_get_geometry_reply_t *>(calloc(1, sizeof(xcb_get_geometry_reply_t)));
-   r->root = 99; return r;
+   r->root = 99; r->width = 64; r->height = 64; r->depth = 24; return r;
 }
 xcb_intern_atom_cookie_t xcb_intern_atom(xcb_connection_t *, uint8_t, uint16_t, const char *) { return {1}; }
 xcb_intern_atom_reply_t *xcb_intern_atom_reply(xcb_connection_t *, xcb_intern_atom_cookie_t, xcb_generic_error_t **) {
@@ -368,6 +386,7 @@ xcb_get_property_reply_t *xcb_get_property_reply(xcb_connection_t *, xcb_get_pro
    memcpy(r+1, clock_capability.data(), 12); return r;
 }
 xcb_void_cookie_t xcb_present_select_input(xcb_connection_t *, uint32_t, xcb_window_t, uint32_t) { return {1}; }
+xcb_void_cookie_t xcb_present_select_input_checked(xcb_connection_t *, uint32_t, xcb_window_t, uint32_t) { return {1}; }
 xcb_generic_error_t *xcb_request_check(xcb_connection_t *, xcb_void_cookie_t) { return nullptr; }
 void xcb_discard_reply(xcb_connection_t *, unsigned int) {}
 xcb_void_cookie_t xcb_free_pixmap(xcb_connection_t *, xcb_pixmap_t pixmap) { pixmap_images.erase(pixmap); return {1}; }

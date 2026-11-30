@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.22)
-project(pad7spro_gpu VERSION 0.1.0 LANGUAGES C)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/sources.lock.json" sources_lock)
+string(JSON bridge_version GET "${sources_lock}" bridge_version)
+project(pad7spro_gpu VERSION "${bridge_version}" LANGUAGES C)
 set(BRIDGE_DEPS_PREFIX "" CACHE PATH "Staged libhybris and Android headers")
 if(NOT BRIDGE_DEPS_PREFIX)
   message(FATAL_ERROR "Set BRIDGE_DEPS_PREFIX to the staged dependency prefix")

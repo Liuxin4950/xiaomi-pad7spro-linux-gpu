@@ -1,0 +1,211 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -259,7 +259,7 @@
+       PATHS ${MALI_BRIDGE_PREFIX}/lib
+       NO_DEFAULT_PATH
+       REQUIRED)
+-   list(APPEND LINK_WSI_LIBS wsi_x11 xcb xcb-present xcb-xfixes xcb-dri3 X11-xcb ${AHB_WRAPPER_LIBRARY})
++   list(APPEND LINK_WSI_LIBS wsi_x11 xcb xcb-present xcb-xfixes xcb-dri3 xcb-render X11-xcb ${AHB_WRAPPER_LIBRARY})
+ else()
+    list(APPEND JSON_COMMANDS COMMAND sed -i '/VK_KHR_xcb_surface/d' ${CMAKE_CURRENT_BINARY_DIR}/VkLayer_window_system_integration.json)
+    list(APPEND JSON_COMMANDS COMMAND sed -i '/VK_KHR_xlib_surface/d' ${CMAKE_CURRENT_BINARY_DIR}/VkLayer_window_system_integration.json)
+--- a/wsi/x11/surface.cpp
++++ b/wsi/x11/surface.cpp
+@@ -30,6 +30,7 @@
+ #include <xcb/xproto.h>
+ #include <xcb/dri3.h>
+ #include <xcb/present.h>
++#include <xcb/render.h>
+ #include "surface.hpp"
+ #include "swapchain.hpp"
+ #include "surface_properties.hpp"
+@@ -58,6 +59,23 @@
+ {
+ }
+ 
++static bool visual_has_alpha(const xcb_render_query_pict_formats_reply_t *reply, xcb_visualid_t visual)
++{
++   if (!reply) return false;
++   for (auto s = xcb_render_query_pict_formats_screens_iterator(reply); s.rem; xcb_render_pictscreen_next(&s))
++      for (auto d = xcb_render_pictscreen_depths_iterator(s.data); d.rem; xcb_render_pictdepth_next(&d))
++         for (auto v = xcb_render_pictdepth_visuals_iterator(d.data); v.rem; xcb_render_pictvisual_next(&v))
++            if (v.data->visual == visual)
++            {
++               for (auto f = xcb_render_query_pict_formats_formats_iterator(reply); f.rem; xcb_render_pictforminfo_next(&f))
++                  if (f.data->id == v.data->format)
++                     return f.data->type == XCB_RENDER_PICT_TYPE_DIRECT && f.data->direct.alpha_mask == 255 &&
++                            f.data->direct.alpha_shift == 24;
++               return false;
++            }
++   return false;
++}
++
+ bool surface::init()
+ {
+    auto dri3_cookie = xcb_dri3_query_version_unchecked(m_connection, 1, 2);
+@@ -76,6 +94,21 @@
+       return false;
+    }
+ 
++   // A window's depth and visual are immutable. Query XRender only for a potential ARGB window.
++   uint32_t width, height;
++   int depth;
++   if (get_size_and_depth(&width, &height, &depth))
++      m_depth = depth;
++   if (m_depth == 32)
++   {
++      auto attr_cookie = xcb_get_window_attributes(m_connection, m_window);
++      auto formats_cookie = xcb_render_query_pict_formats(m_connection);
++      auto attr = xcb_get_window_attributes_reply(m_connection, attr_cookie, nullptr);
++      auto formats = xcb_render_query_pict_formats_reply(m_connection, formats_cookie, nullptr);
++      m_has_alpha = attr && visual_has_alpha(formats, attr->visual);
++      free(formats);
++      free(attr);
++   }
+    return true;
+ }
+ 
+--- a/wsi/x11/surface.hpp
++++ b/wsi/x11/surface.hpp
+@@ -61,6 +61,8 @@
+                                                  xcb_window_t window);
+ 
+    bool get_size_and_depth(uint32_t *width, uint32_t *height, int *depth);
++   uint8_t window_depth() const { return m_depth; }
++   bool has_alpha() const { return m_has_alpha; }
+ 
+    xcb_connection_t *get_connection()
+    {
+@@ -75,6 +77,8 @@
+ private:
+    xcb_connection_t *m_connection;
+    xcb_window_t m_window;
++   uint8_t m_depth{0};
++   bool m_has_alpha{false};
+    /** Surface properties specific to the X11 surface. */
+    surface_properties properties;
+ };
+--- a/wsi/x11/surface_properties.cpp
++++ b/wsi/x11/surface_properties.cpp
+@@ -86,13 +86,13 @@
+    surface_capabilities->minImageCount = 4;
+ 
+    int depth;
+-   specific_surface->get_size_and_depth(&surface_capabilities->currentExtent.width,
+-                                        &surface_capabilities->currentExtent.height, &depth);
++   if (!specific_surface->get_size_and_depth(&surface_capabilities->currentExtent.width,
++                                             &surface_capabilities->currentExtent.height, &depth))
++      return VK_ERROR_SURFACE_LOST_KHR;
+ 
+    /* Composite alpha */
+-   surface_capabilities->supportedCompositeAlpha = static_cast<VkCompositeAlphaFlagBitsKHR>(
+-      VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR | VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR |
+-      VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
++   surface_capabilities->supportedCompositeAlpha = VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR |
++      (specific_surface->has_alpha() ? VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR : VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR);
+ 
+    return VK_SUCCESS;
+ }
+@@ -104,7 +104,7 @@
+    TRY(check_surface_present_mode_query_is_supported(pSurfaceInfo, m_supported_modes));
+ 
+    /* Image count limits */
+-   get_surface_capabilities(physical_device, &pSurfaceCapabilities->surfaceCapabilities);
++   TRY(get_surface_capabilities(physical_device, &pSurfaceCapabilities->surfaceCapabilities));
+ 
+    m_compatible_present_modes.get_surface_present_mode_compatibility_common(pSurfaceInfo, pSurfaceCapabilities);
+ 
+@@ -277,7 +277,7 @@
+    return NULL;
+ }
+ 
+-static xcb_visualtype_t *connection_get_visualtype(xcb_connection_t *conn, xcb_visualid_t visual_id)
++static xcb_visualtype_t *connection_get_visualtype(xcb_connection_t *conn, xcb_visualid_t visual_id, unsigned *depth)
+ {
+    xcb_screen_iterator_t screen_iter = xcb_setup_roots_iterator(xcb_get_setup(conn));
+ 
+@@ -286,7 +286,7 @@
+     */
+    for (; screen_iter.rem; xcb_screen_next(&screen_iter))
+    {
+-      xcb_visualtype_t *visual = screen_get_visualtype(screen_iter.data, visual_id, NULL);
++      xcb_visualtype_t *visual = screen_get_visualtype(screen_iter.data, visual_id, depth);
+       if (visual)
+          return visual;
+    }
+@@ -305,7 +305,8 @@
+       return VK_FALSE;
+    }
+ 
+-   if (!visual_supported(connection_get_visualtype(connection, visual_id)))
++   unsigned depth = 0;
++   if (!visual_supported(connection_get_visualtype(connection, visual_id, &depth)) || (depth != 24 && depth != 32))
+       return false;
+ 
+    return VK_TRUE;
+--- a/wsi/x11/swapchain.cpp
++++ b/wsi/x11/swapchain.cpp
+@@ -187,7 +187,7 @@
+    auto pixmap = xcb_generate_id(m_connection);
+    auto cookie = xcb_dri3_pixmap_from_buffers_checked(
+       m_connection, pixmap, m_window, 1, m_image_create_info.extent.width, m_image_create_info.extent.height,
+-      data->layout.rowPitch, data->layout.offset, 0, 0, 0, 0, 0, 0, 24, 32, 1255, &fds[1]);
++      data->layout.rowPitch, data->layout.offset, 0, 0, 0, 0, 0, 0, m_surface->window_depth(), 32, 1255, &fds[1]);
+    xcb_flush(m_connection);
+ 
+    uint8_t buf = 0;
+@@ -651,7 +651,22 @@
+    }
+    auto cookie = xcb_present_pixmap_checked(m_connection, m_window, image_data->pixmap, serial, 0, update, 0, 0, 0, 0, 0,
+                                             options, target_msc, 0, 0, 0, nullptr);
+-   xcb_discard_reply(m_connection, cookie.sequence);
++   // Check the first import/presentation pair. Later frames use the same immutable window format.
++   if (m_send_sbc == 1)
++   {
++      auto error = xcb_request_check(m_connection, cookie);
++      if (error || xcb_connection_has_error(m_connection))
++      {
++         WSI_LOG_ERROR("X11 Present failed, error %u", error ? error->error_code : 0);
++         free(error);
++         set_error_state(VK_ERROR_SURFACE_LOST_KHR);
++         m_present_event_thread_run = false;
++         m_thread_status_cond.notify_all();
++         return unpresent_image(pending_present.image_index);
++      }
++   }
++   else
++      xcb_discard_reply(m_connection, cookie.sequence);
+    xcb_flush(m_connection);
+ 
+    image_data->waiting_for_idle = true;
+@@ -1205,6 +1220,10 @@
+       return VK_ERROR_INITIALIZATION_FAILED;
+    }
+ 
++   if (m_surface->window_depth() == 0)
++      return VK_ERROR_SURFACE_LOST_KHR;
++   if (m_surface->window_depth() != 24 && m_surface->window_depth() != 32)
++      return VK_ERROR_INITIALIZATION_FAILED;
+    if (m_timeline) {
+       VkPhysicalDeviceProperties properties{};
+       m_device_data.instance_data.disp.GetPhysicalDeviceProperties(m_device_data.physical_device, &properties);
+@@ -1225,12 +1244,15 @@
+    if (m_timeline) m_timeline->record("display_clock_fps", 0, 0, m_display_clock_fps);
+    auto eid = xcb_generate_id(m_connection);
+    m_special_event = xcb_register_for_special_xge(m_connection, &xcb_present_id, eid, nullptr);
+-   xcb_present_select_input(m_connection, eid, m_window,
+-                            XCB_PRESENT_EVENT_MASK_IDLE_NOTIFY | XCB_PRESENT_EVENT_MASK_COMPLETE_NOTIFY |
+-                               XCB_PRESENT_EVENT_MASK_CONFIGURE_NOTIFY);
+-
+    if (m_special_event == nullptr)
+       return VK_ERROR_INITIALIZATION_FAILED;
++   auto selection = xcb_present_select_input_checked(m_connection, eid, m_window,
++      XCB_PRESENT_EVENT_MASK_IDLE_NOTIFY | XCB_PRESENT_EVENT_MASK_COMPLETE_NOTIFY | XCB_PRESENT_EVENT_MASK_CONFIGURE_NOTIFY);
++   auto selection_error = xcb_request_check(m_connection, selection);
++   if (selection_error || xcb_connection_has_error(m_connection)) {
++      free(selection_error);
++      return VK_ERROR_SURFACE_LOST_KHR;
++   }
+    m_event_thread_wakeup_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (m_event_thread_wakeup_fd < 0)
+       return VK_ERROR_INITIALIZATION_FAILED;

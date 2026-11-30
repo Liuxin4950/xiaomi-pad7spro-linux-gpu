@@ -18,6 +18,6 @@ c++ -std=c++17 -O1 -g -pthread -rdynamic \
   -DVULKAN_WSI_LAYER_EXPERIMENTAL=0 -DWSI_IMAGE_COMPRESSION_CONTROL_SWAPCHAIN=0 \
   -I"$source_dir" -I"$build_dir" -I"$deps_prefix/include/android" \
   "$test_dir/wsi-regression.cpp" "${objects[@]}" "$build_dir/libwsi_x11.a" \
-  -lxcb -lxcb-present -lxcb-xfixes -lxcb-dri3 -lX11-xcb -ldl \
+  -lxcb -lxcb-present -lxcb-xfixes -lxcb-dri3 -lxcb-render -lX11-xcb -ldl \
   -o "$build_dir/wsi-regression"
 timeout 15 "$build_dir/wsi-regression"

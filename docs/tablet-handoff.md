@@ -6,7 +6,7 @@
 
 ```sh
 readlink -f /usr/local/bin/gpu-run
-cat /opt/pad7spro-gpu-fps-20261017/release.json
+cat "$(dirname "$(dirname "$(readlink -f /usr/local/bin/gpu-run)")")/release.json"
 gpu-run doctor
 ```
 
@@ -17,11 +17,17 @@ Android 侧另取 `pm path com.termux.x11` 和实际 APK 哈希，分别核对�
 - Termux：`bash ~/debian-desktop.sh`；Widget：`debian-zink`，转发到相同入口；已有桌面只显示原会话。
 - 正常图形应用经 `/usr/local/bin/gpu-run`，保留原参数与用户配置。
 - 新 Termux 保留 rootfs 时按安装指南运行 bootstrap。只安装依赖和入口，不替换 APK或启动桌面。
-- `debian-stop.sh` 无参数会停止整个 chroot 的全部应用；必须保存工作后才由用户运行。本轮没有执行。
+- `debian-stop.sh` 无参数会结束整个 chroot 的应用，包括桌面上的 Codex。先保存工作，再安排切换时间。
 
 ## 备份和恢复
 
-本轮启动原件与哈希：`build/r3.6-release-preparation-20261111/startup-backup/`、`startup-sync.json`。原子写入保留原 mode/owner/xattrs，已有进程未重启。
+当前 argb1 与上一版 rc1 的 APK、校验表、切换时的 XFCE 配置和实机回执保存在 `/opt/pad7spro-gpu-release-test/releases/r3.6-argb1/`。需要回退时，在平板原生 Termux 保存工作后运行以下命令。脚本一并恢复 Linux 入口与合成设置。
+
+```sh
+bash ~/debian-stop.sh && bash ~/gpu-alpha.sh rollback && bash ~/debian-desktop.sh
+```
+
+11 月 11 日启动器原件与哈希存放在 `build/r3.6-release-preparation-20261111/startup-backup/` 和 `startup-sync.json`。
 
 新 Termux 工具默认预览；`--apply --backup 新目录` 保存原件及恢复回执：
 
@@ -34,12 +40,13 @@ python scripts/configure-termux.py --restore /实际备份目录 --apply
 
 | APK 本机原件 | 路径 |
 |---|---|
-| 当前 X11 r3.6-rc1 | `build/r3.6-rc1-clean-20261111/candidate.apk`，SHA `b5f92532…`；当前安装与前端/server maps 一致 |
+| 当前 X11 r3.6-argb1 | `/opt/pad7spro-gpu-release-test/releases/r3.6-argb1/argb1.apk`，SHA `b62b3ca2…` |
+| 切换前的 r3.6-rc1 | 同一归档目录的 `rc1-backup.apk`，SHA `b5f92532…` |
 | 空 state 修复包 | `build/cursor-stutter-20261111/before-cursor-wake-installed.apk`（`cdee031c…`） |
 | r3.5 备份 | `build/r3.6-research-20261110/rollback/installed-r35.apk` |
 | 安装前 APK 备份 | `/opt/cc-switch-update-helper/backups/r3.6-x11-apk-20261125/installed-before.apk`，SHA `5aed7953…` |
 
-当前设备已替换 APK；前端和 server 新 PID 均映射相同 rc1 APK。后续更换仍须核对证书、完整哈希和备份，并确认设备上的工作已保存。
+12 月 1 日重启后前端和 server 均映射 argb1。后续更换仍须核对证书、完整哈希和备份，并确认设备上的工作已保存。
 
 Linux 回退把系统链接指回保留的完整前缀，正常重开目标应用，不覆盖映射中的库。r3.5 本地归档：`/opt/pad7spro-gpu-release-test/releases/r3.5-final-20261017/`。
 

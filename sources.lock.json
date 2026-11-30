@@ -1,5 +1,6 @@
 {
   "format": 1,
+  "bridge_version": "3.7",
   "git_sources": [
     {
       "name": "libhybris",
@@ -70,6 +71,10 @@
         {
           "path": "patches/wsi/0012-bounded-display-pipeline.patch",
           "sha256": "92934e7b3568b5d1ab6fb147aaae2a4c1fe2722822e44f3dc08074232ec1c660"
+        },
+        {
+          "path": "patches/wsi/0013-x11-window-alpha.patch",
+          "sha256": "a58022c757cc09a01c08b0de50f2b18e4f701011e3e90736e21f450e90bf4679"
         }
       ]
     },
@@ -90,6 +95,7 @@
   ],
   "termux_x11": {
     "url": "https://github.com/termux/termux-x11.git",
+    "version_name": "1.03.01-d55f1b7-gpu-r3.6-argb1",
     "commit": "d55f1b7e575de0a7d2b03c5882d5e3d375d01a4f",
     "patches": [
       {
@@ -159,6 +165,10 @@
       {
         "path": "patches/termux-x11/0017-mouse-unbuffered-input.patch",
         "sha256": "83af392cc541478393b9c5a7d84a842aa58d4ba706787edb317b853b2dbf38a0"
+      },
+      {
+        "path": "patches/termux-x11/0018-preserve-argb-pixmaps.patch",
+        "sha256": "223d6a436ed56c21c4ace04652cff59cb6e9541f3dbd1925fb594b25fdda1cc0"
       }
     ],
     "build": "Optional Android APK; built separately from the Linux bridge"

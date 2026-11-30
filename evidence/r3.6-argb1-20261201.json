@@ -1,0 +1,74 @@
+{
+  "version": "r3.6-argb1",
+  "device": "Xiaomi Pad 7S Pro",
+  "firmware": "OS4.0.6.0.XOTCNXM",
+  "timezone": "Asia/Shanghai",
+  "linux_wsi_sha256": "3cae05f074c9615e59fb2a8e601997c772383df3c9ae79d13a4369038675fe16",
+  "android_install": {
+    "before": "b5f92532382d60f4b3bc3ddedfc0ff79c5538614a8da6443afcccbfd30b7c9f0",
+    "installed": "b62b3ca2460370d6eda0fbb797d027d510bb008d96a674a6059298265ec71d66",
+    "timestamp": "2026-12-01T00:01:50.356393+08:00"
+  },
+  "runtime": {
+    "apk": "b62b3ca2460370d6eda0fbb797d027d510bb008d96a674a6059298265ec71d66",
+    "apk_inode": 3108728,
+    "x11": {
+      "termux-x11": {
+        "pid": 560,
+        "mapped": true
+      },
+      "com.termux.x11": {
+        "pid": 30782,
+        "mapped": true
+      }
+    },
+    "xfce4-session": 701,
+    "xfwm4": 809,
+    "compositor_owner": "0xa00032",
+    "gpu_entry": "/opt/pad7spro-gpu-r36-argb1/bin/gpu-run",
+    "xfwm4_settings": {
+      "use_compositing": "true",
+      "vblank_mode": "xpresent"
+    },
+    "verified_at": "2026-12-01 00:02:30 +0800"
+  },
+  "pet": {
+    "window": "0x2000012",
+    "depth": 32,
+    "visual": "0x4f4",
+    "geometry": [
+      -1266,
+      -915,
+      2123,
+      4052
+    ],
+    "root_size": [
+      3200,
+      2054
+    ],
+    "visible": [
+      0,
+      0,
+      857,
+      2054
+    ],
+    "alpha_samples": {
+      "total": 3782,
+      "zero": 3740,
+      "partial": 0,
+      "opaque": 42
+    },
+    "black_screen_samples_in_window": 0,
+    "screen_sample_count": 10000
+  },
+  "isolated_mali_window_argb": [
+    "00000000",
+    "80800000",
+    "ffff0000"
+  ],
+  "jbr_display_frames_passed": 8,
+  "user_confirmed_pet_background": true,
+  "idea_editor_flicker_verified": false,
+  "release_directory": "/opt/pad7spro-gpu-release-test/releases/r3.6-argb1",
+  "raw_probe_directory": "build/alpha-fix-20261130"
+}

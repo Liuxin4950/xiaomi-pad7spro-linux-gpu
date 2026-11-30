@@ -1,6 +1,6 @@
 # GPU 工程接手约定
 
-先读 `docs/CURRENT-STATE.md`、`docs/tablet-handoff.md`。当前已部署 r3.5（具体范围见 docs/CURRENT-STATE.md 与 docs/r3.5-efficiency.md），实际前缀与 `release.json`、系统链接、APK 和进程共同核对；旧记忆里的 r2/canary 不是当前基线。
+先读 `docs/CURRENT-STATE.md`、`docs/tablet-handoff.md`。当前桥接版本为 r3.7，透明窗口修复及配套构建身份见 `docs/r3.7-release.md`。实际前缀与 `release.json`、系统链接、APK 和进程共同核对。
 
 1. 用户目标是实际 Mali GPU 渲染、流畅和低功耗。优先实施有证据的必要修复，避免反复扩大测试或凭调用链长度猜瓶颈。 优先采用现成、较新且实测更高效的实现；不为追新或未证实的收益新增协议、开关及框架。
 2. 所有正常图形入口用 `/usr/local/bin/gpu-run`，不要在桌面、Widget 或 shell 中写死 r2/旧 canary 库路径。保留现有参数、文件/URL 占位符、用户配置与会话。

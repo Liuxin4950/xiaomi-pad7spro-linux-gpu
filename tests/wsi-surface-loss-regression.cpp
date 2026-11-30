@@ -1,13 +1,15 @@
 /* SPDX-License-Identifier: MIT
- * Candidate-only tests: compile against r3.5 plus wsi-surface-loss.patch.
+ * Run against the checked X11 surface and Present registration paths.
  * Reuse the deterministic fixture and run all baseline tests first.
  */
 #define main baseline_main
 #define xcb_get_geometry_reply baseline_geometry_reply
 #define xcb_request_check baseline_request_check
+#define xcb_present_select_input_checked baseline_select_input_checked
 #include "wsi-regression.cpp"
 #undef xcb_get_geometry_reply
 #undef xcb_request_check
+#undef xcb_present_select_input_checked
 #undef main
 
 namespace {

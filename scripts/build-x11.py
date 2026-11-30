@@ -78,6 +78,7 @@ def replace_once(path, before, after):
 
 
 def main():
+    lock = json.loads((ROOT / 'sources.lock.json').read_text())['termux_x11']
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-cache', type=Path, required=True,
                         help='initialized Termux:X11 git cache including pinned submodules; never modified')
@@ -87,7 +88,7 @@ def main():
     parser.add_argument('--abis', default='arm64-v8a', help='comma-separated; only listed ABIs are packaged')
     parser.add_argument('--jobs', type=int, default=2)
     parser.add_argument('--native-only', action='store_true')
-    parser.add_argument('--version-name', default='1.03.01-d55f1b7-gpu-r3.6-rc1',
+    parser.add_argument('--version-name', default=lock['version_name'],
                         help='APK identity; release status is recorded separately in the manifest')
     parser.add_argument('--reuse-native-build', type=Path,
                         help='reuse this tool\'s native output only after exact source/toolchain/hash checks')
@@ -113,7 +114,6 @@ def main():
         parser.error('native host NDK compiler missing: ' + str(compiler))
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
-    lock = json.loads((ROOT / 'sources.lock.json').read_text())['termux_x11']
     source = args.output / 'source'
     revisions = {}
     export_tree(cache, lock['commit'], source, revisions)

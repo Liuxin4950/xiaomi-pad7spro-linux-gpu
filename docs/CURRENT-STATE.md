@@ -1,22 +1,22 @@
-# 当前状态（2026-11-25）
+# 当前状态（2026-12-01）
 
-**2026-11-25：全局 Linux GPU 入口已切到 r3.6 Linux 候选；现场进程检查未发现仍映射 r3.5 bridge 的图形应用。Termux:X11 r3.6-rc1 APK 已安装，前端和 server 已重启并映射相同的新包。CC Switch 已在 r3.6 Linux 前缀下重新打开并验证实际进程映射。r3.6 正式验收仍未完成。** 快速蓝牙鼠标仍有用户报告的跳动，不能把候选改名 final 当作修复。
+**平板的 GPU 桥接已定版为 r3.7，用户确认 Codex 宠物黑底消失。** 本版沿用已实测的 argb1 构建，已核对 Linux 入口、Termux:X11 两进程的 APK 映射和 XFCE 合成器。IDEA 日常编辑器闪烁仍待用户实测。[r3.7 发布说明](r3.7-release.md)
 
-## 唯一运行身份
+## 当前运行身份
 
-| 对象 | 当前值 |
+| 对象 | 实机回读 |
 |---|---|
-| 设备 | Xiaomi Pad 7S Pro / 25053RP5CC |
-| 本次回读系统 | Android 17 / API 37 / OS4.0.5.0.XOTCNXM |
-| 全局 Linux GPU 入口 | `/opt/pad7spro-gpu-r36-20261125`；`release.json` 为 `r3.6-linux-candidate`（已激活，非正式版） |
-| 统一入口 | `/usr/local/bin/gpu-run`、`gpu-launcher` |
-| WSI SHA-256 | `d011bb7b220ab83bfb7c136e1e1b3190def27c013cb24775167c405073d77636` |
-| 已安装 X11 / 前端与 server 映射 | `1.03.01-d55f1b7-gpu-r3.6-rc1`；两进程映射同一 APK `b5f92532382d60f4b3bc3ddedfc0ff79c5538614a8da6443afcccbfd30b7c9f0` |
-| 当前 CC Switch | PID 28773，maps 含 r3.6 sysvk/libhybris/WSI、Mali 驱动及 Mesa EGL；窗口启动成功 |
-| 当前 X11 APK | `1.03.01-d55f1b7-gpu-r3.6-rc1`；前端/server 均已映射，SHA `b5f92532382d60f4b3bc3ddedfc0ff79c5538614a8da6443afcccbfd30b7c9f0` |
-| 显示与输入 | 原生分辨率，上限 120；相对捕获临时为 true，效果未验收 |
+| 设备和系统 | Xiaomi Pad 7S Pro，Android 17 / API 37 / OS4.0.6.0.XOTCNXM |
+| 全局 Linux GPU 入口 | `/usr/local/bin/gpu-run` 指向 `/opt/pad7spro-gpu-r36-argb1/bin/gpu-run` |
+| WSI SHA-256 | `3cae05f074c9615e59fb2a8e601997c772383df3c9ae79d13a4369038675fe16` |
+| X11 前端与 server | 同一 `1.03.01-d55f1b7-gpu-r3.6-argb1` APK，SHA-256 为 `b62b3ca2460370d6eda0fbb797d027d510bb008d96a674a6059298265ec71d66` |
+| XFCE | `use_compositing=true`，`vblank_mode=xpresent`。启动后 `_NET_WM_CM_S0` 有实际所有者 |
 
-本轮 APK 已替换；Termux:X11 前端/server 新 PID 分别为 21872/21829，映射同一 APK inode。XFCE 已恢复。PID 为现场快照，之后需重新读取。
+## 透明窗口实机记录
+
+WSI 0013 按窗口深度导入 pixmap，并按实际 visual 报告透明模式。X11 0018 在创建和转换 32 位窗口缓冲时保留 alpha。补丁前，半透明红从源图像的 `0x80800000` 变为窗口缓冲的 `0xFF800000`。候选经 Mali 提交后，全透明、半透明红和不透明红三个样例的窗口读回分别为 `0x00000000`、`0x80800000`、`0xFFFF0000`。
+
+日用桌面在北京时间 00:02 完成启动核对。宠物窗口为 32 位，3,782 个采样点中有 3,740 个完全透明。另在独立显示上用 IDEA 自带的 JBR 和两种底色完成 8 轮图标、浮窗移动与底图恢复的 Android 画面检查。首次因安装脚本读取文件大小出错而重开旧桌面，修正后已核对安装回执和前后端映射。见[部署证据](../evidence/r3.6-argb1-20261201.json)和[回退步骤](tablet-handoff.md)。
 
 ## 2026-11-25 Linux r3.6 候选已激活
 

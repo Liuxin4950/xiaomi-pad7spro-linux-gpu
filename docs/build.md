@@ -1,6 +1,6 @@
 # 从固定源码构建
 
-> Linux 基线仍为 r3.5；2026-11-11 已全新构建 r3.6-rc1 X11 及同源 loader。运行身份见 [CURRENT-STATE](CURRENT-STATE.md)，发布范围见 [r3.6-release](r3.6-release.md)。早期构建记录按原日期保留。
+> 当前为 [r3.7](r3.7-release.md)。Linux WSI 构建需要 XCB Render 开发文件（Debian 包 `libxcb-render0-dev`）。本机运行路径见 [CURRENT-STATE](CURRENT-STATE.md)，早期构建记录保留原日期。
 
 当前唯一基线和重启状态见 [CURRENT-STATE](CURRENT-STATE.md)。
 
@@ -14,7 +14,7 @@
 apt-get update
 apt-get install -y python3 git build-essential cmake autoconf automake libtool pkg-config \
   libglvnd-dev libvulkan-dev libx11-dev libx11-xcb-dev libdrm-dev \
-  libxcb1-dev libxcb-dri3-dev libxcb-present-dev libxcb-sync-dev libxcb-xfixes0-dev
+  libxcb1-dev libxcb-dri3-dev libxcb-present-dev libxcb-sync-dev libxcb-xfixes0-dev libxcb-render0-dev
 ```
 
 运行/诊断还需要系统 Mesa/Zink 和 Linux Vulkan loader；可选程序输入框使用 `zenity`，作者设备入口迁移使用 `desktop-file-utils`：
@@ -106,16 +106,16 @@ python3 scripts/build-x11.py \
 
 默认只构建 arm64-v8a；`--abis arm64-v8a,armeabi-v7a,x86,x86_64` 才包含四 ABI，不把单 ABI 产物叫 universal。`build-report.json` 记录提交、子模块、补丁、编译器/工具链和产物哈希；`dependency-artifacts.json` 记录已解析外部模块版本及对应缓存文件校验，可能包含未使用的 classifier；它是依赖溯源，不能冒充每个实际参与构建的文件清单。版本名/BuildConfig 使用固定 X11 提交，不继承外层仓库 HEAD 或构建日期。APK 校验签名和 16 KiB ZIP 对齐，不承诺字节级可复现。
 
-2026-11-11：默认 versionName 为 `1.03.01-d55f1b7-gpu-r3.6-rc1`，可用 `--version-name` 显式指定；版本名不决定验收状态。构建同时生成 `x11-companion/`，内含同源 loader、两个 CLI 包装和 SHA256.json，供新 Termux 配置工具校验使用。上游打包文件名虽然带 universal，默认产物只含 arm64-v8a。同源导出不携带作者密钥；APK 使用上游公开测试证书。
+默认 Android versionName 读取锁定清单的 `termux_x11.version_name`。r3.7 配套构建为 `1.03.01-d55f1b7-gpu-r3.6-argb1`。开发构建仍可指定 `--version-name`。同时生成的 `x11-companion/` 含同源 loader、两个 CLI 包装和 SHA256.json，供 Termux 配置工具校验。默认构建 arm64-v8a，使用上游公开测试证书。
 
-生成本机候选归档（新输出目录）：
+使用已校验的 X11 构建生成 r3.7 归档。输出目录须为新目录。
 
 ```sh
 python3 scripts/package-release.py --x11-build build/my-x11-candidate \
-  --output build/my-r3.6-candidate-delivery
+  --output build/my-r3.7-delivery
 ```
 
-工具核对补丁、APK、native 源码和 companion 校验，保存仓库工作树源码清单、对应 X11 源码、依赖报告和外层 SHA256SUMS。候选状态固定为未正式发布；不会安装或联网发布，不包含 Linux 二进制前缀和个人签名/ADB key。
+工具核对 X11 内部版本、补丁、APK、原生源码及 companion 哈希。输出含 Termux 安装包、X11 对应源码归档、构建与依赖报告、工作树源码清单、`release.json` 和 `SHA256SUMS`。Linux 前缀通过本页的构建步骤生成。
 
 只调整 Java/打包时，可显式 `--reuse-native-build /path/to/prior-output`；脚本核对旧产物与新导出 native 源码、编译器/工具链、补丁和库哈希，拒绝不匹配的复用，并在报告区分 fresh 与 verified reuse。修改 native 源码或工具链后重新从空对象目录编译。
 

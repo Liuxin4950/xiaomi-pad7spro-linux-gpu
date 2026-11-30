@@ -112,6 +112,9 @@ icd={'file_format_version':'1.0.0','ICD':{'library_path':prefix+'/lib/libsysvk.s
 (deps/'share/vulkan/icd.d/sysvk_icd.json').write_text(json.dumps(icd,indent=2)+'\n')
 for path in (deps/'share/vulkan').rglob('*.json'): json.loads(path.read_text())
 (deps/'sources.lock.json').write_bytes((repo/'sources.lock.json').read_bytes())
+lock = json.loads((deps/'sources.lock.json').read_text())
+release = dict(version='r' + lock['bridge_version'], prefix=prefix, x11_version_name=lock['termux_x11']['version_name'])
+(deps/'release.json').write_text(json.dumps(release, indent=2) + '\n')
 def output(*args):
     result = subprocess.run(args, text=True, capture_output=True)
     return dict(returncode=result.returncode, stdout=result.stdout.strip(), stderr=result.stderr.strip())

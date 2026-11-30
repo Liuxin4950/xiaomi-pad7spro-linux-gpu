@@ -1,0 +1,102 @@
+--- a/lorie/src/main/cpp/lorie/InitOutput.c
++++ b/lorie/src/main/cpp/lorie/InitOutput.c
+@@ -169,7 +169,8 @@
+ 
+     desc = LorieBuffer_description(priv->buffer);
+     if (desc->type == LORIEBUFFER_REGULAR) {
+-        LorieBuffer_convert(priv->buffer, type, AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM);
++        // Keep the window's alpha channel when promoting its backing pixmap.
++        LorieBuffer_convert(priv->buffer, type, desc->format);
+         if (desc->type != LORIEBUFFER_REGULAR) {
+             // LorieBuffer_convert does not report status but it does not let the type change in the case of error.
+             pScreenPtr->ModifyPixmapHeader(pixmap, 0, 0, 0, 0, desc->stride * 4, NULL);
+@@ -1300,7 +1301,7 @@
+ 
+ void exaDDXDriverInit(__unused ScreenPtr pScreen) {}
+ 
+-void *lorieCreatePixmap(__unused ScreenPtr pScreen, int width, int height, __unused int depth, int usage_hint, __unused int bpp, int *new_fb_pitch) {
++void *lorieCreatePixmap(__unused ScreenPtr pScreen, int width, int height, int depth, int usage_hint, __unused int bpp, int *new_fb_pitch) {
+     LoriePixmapPriv *priv;
+     size_t size = sizeof(LoriePixmapPriv);
+     *new_fb_pitch = 0;
+@@ -1313,14 +1314,15 @@
+         return priv;
+ 
+     uint8_t type = usage_hint != CREATE_PIXMAP_USAGE_LORIEBUFFER_BACKED ? LORIEBUFFER_REGULAR : pvfb->root.legacyDrawing ? LORIEBUFFER_FD : LORIEBUFFER_AHARDWAREBUFFER;
+-    priv->buffer = LorieBuffer_allocate(width, height, AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM, type);
+-    *new_fb_pitch = LorieBuffer_description(priv->buffer)->stride * 4;
+-
+-    LorieBuffer_lock(priv->buffer, &priv->locked);
+-    if (!priv->buffer) {
++    int8_t format = depth == 32 ? AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM : AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM;
++    priv->buffer = LorieBuffer_allocate(width, height, format, type);
++    if (!priv->buffer || LorieBuffer_lock(priv->buffer, &priv->locked)) {
++        if (priv->buffer)
++            LorieBuffer_release(priv->buffer);
+         free(priv);
+         return NULL;
+     }
++    *new_fb_pitch = LorieBuffer_description(priv->buffer)->stride * 4;
+ 
+     return priv;
+ }
+--- a/lorie/src/main/cpp/lorie/buffer.c
++++ b/lorie/src/main/cpp/lorie/buffer.c
+@@ -125,10 +125,15 @@
+ }
+ #pragma clang diagnostic pop
+ 
++static bool validColorFormat(int8_t format) {
++    return format == AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM || format == AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM ||
++           format == AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM;
++}
++
+ static LorieBuffer* allocate(int32_t width, int32_t stride, int32_t height, int8_t format, int8_t type, AHardwareBuffer *buf, int fd, size_t size, off_t offset, bool takeFd) {
+     AHardwareBuffer_Desc desc = {0};
+     static uint64_t id = 0;
+-    bool acceptable = (format == AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM || format == AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM) && width > 0 && height > 0;
++    bool acceptable = validColorFormat(format) && width > 0 && height > 0;
+     LorieBuffer b = { .desc = { .width = width, .stride = stride, .height = height, .format = format, .type = type, .buffer = buf, .id = id++ }, .fd = takeFd ? fd : dup(fd), .size = size, .offset = offset };
+ 
+     if (type != LORIEBUFFER_AHARDWAREBUFFER && !acceptable)
+@@ -227,7 +232,7 @@
+     void *data;
+     if (!buffer || buffer->desc.type != LORIEBUFFER_REGULAR
+         || (type != LORIEBUFFER_FD && type != LORIEBUFFER_AHARDWAREBUFFER)
+-        || (format != AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM && format != AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM))
++        || !validColorFormat(format))
+         return;
+ 
+     if (type == LORIEBUFFER_FD) {
+@@ -242,7 +247,11 @@
+             return;
+         }
+ 
+-        pixman_blt(buffer->desc.data, data, buffer->desc.stride, buffer->desc.stride, 32, 32, 0, 0, 0, 0, buffer->desc.width, buffer->desc.height);
++        if (!pixman_blt(buffer->desc.data, data, buffer->desc.stride, buffer->desc.stride, 32, 32, 0, 0, 0, 0, buffer->desc.width, buffer->desc.height)) {
++            munmap(data, size);
++            close(fd);
++            return;
++        }
+ 
+         buffer->desc.type = type;
+         buffer->desc.format = format;
+@@ -268,9 +277,15 @@
+             AHardwareBuffer_describe(b, &desc);
+ 
+         if (__builtin_available(android 26, *)) {
+-            if (AHardwareBuffer_lock(b, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN | AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN, -1, NULL, &data) == 0) {
+-                pixman_blt(buffer->desc.data, data, buffer->desc.stride, (int) desc.stride, 32, 32, 0, 0, 0, 0, buffer->desc.width, buffer->desc.height);
+-                AHardwareBuffer_unlock(b, NULL);
++            if (AHardwareBuffer_lock(b, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN | AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN, -1, NULL, &data) != 0) {
++                AHardwareBuffer_release(b);
++                return;
++            }
++            bool copied = pixman_blt(buffer->desc.data, data, buffer->desc.stride, (int) desc.stride, 32, 32,
++                                     0, 0, 0, 0, buffer->desc.width, buffer->desc.height);
++            if (AHardwareBuffer_unlock(b, NULL) != 0 || !copied) {
++                AHardwareBuffer_release(b);
++                return;
+             }
+         }
+ 

@@ -2,7 +2,7 @@
 
 让已 root 的小米平板 7S Pro 中的 Debian arm64 chroot 图形软件调用 Android 原厂 Mali Vulkan 驱动，并通过 Termux:X11 显示。
 
-当前设备入口：**r3.6 Linux 候选 + r3.6-rc1 X11 APK**；正式版验收仍未完成。2026-11-11 已整理 r3.6-rc1 的源码、构建与 Termux 接入工具；快速蓝牙鼠标仍有卡顿反馈，正式版验收未完成，不宣称稳定真实 120 FPS 或整机续航提升。
+**当前版本为 r3.7。** 本版修复了透明窗口的黑底。平板上的 Codex 宠物窗口已通过用户实测，Linux 桥接与 Termux:X11 保留从 Mali 输出到窗口缓冲的透明通道。[r3.7 发布说明](docs/r3.7-release.md)
 
 换 Termux 并保留 Debian/rootfs 时，在发布包解压目录运行：
 
@@ -14,8 +14,7 @@ bash ~/debian-desktop.sh
 bootstrap 安装依赖、写入可配置启动入口并备份原件；不替换 APK、不启动或停止桌面。先保存并正常结束旧桌面，再从新 Termux 启动。该入口以已存在的 GPU rootfs 为前提，不是原厂状态的一键装机。详见 [安装与更换 Termux](docs/setup.md)。
 
 - [唯一当前状态](docs/CURRENT-STATE.md)
-- [r3.6 发布候选、代码审查与剩余验收](docs/r3.6-release.md)
-- [r3.6 实现路线与可复现交付](docs/r3.6-implementation-plan.md)
+- [配套构建与校验](docs/build.md)
 - [维护与回退](docs/tablet-handoff.md)
 
 ## 日常使用
@@ -66,12 +65,12 @@ WebKitGTK 适配使用 GPU 合成与共享内存帧传输，不能称作端到�
 |---|---|
 | 设备 | Xiaomi Pad 7S Pro，`25053RP5CC` |
 | GPU | Arm Immortalis-G925；实际 Vulkan 名称 `Mali-G925-Immortalis` |
-| Android / HyperOS | 本次回读 Android 17、API 37 / `OS4.0.5.0.XOTCNXM` |
-| Linux | Debian 13 arm64、root chroot、XFCE，关闭 XFWM 合成器 |
+| Android / HyperOS | Android 17、API 37 / `OS4.0.6.0.XOTCNXM` |
+| Linux | Debian arm64、root chroot、XFCE，启用 XFWM 合成和 XPresent |
 | Mesa | 25.0.7；Zink 报告 OpenGL 3.2，仍缺部分基础 Vulkan 特性 |
 | Termux | `0.118.3` |
 | Termux:Widget | `0.15.0`，桌面快捷入口追随统一 gpu-run |
-| 当前 Termux:X11 APK | r3.6-rc1，`b5f92532…`；前端/server 映射一致，详见 CURRENT-STATE |
+| 配套 Termux:X11 APK | 构建名 `1.03.01-d55f1b7-gpu-r3.6-argb1`，SHA-256 `b62b3ca2…`。前端与独立 X 服务端已核对映射 |
 | 当前启动默认 | 原生分辨率，`X11_MAX_FPS=120`、`PAD_GPU_MAX_FPS=120` |
 
 设备/系统/APK 身份本轮重新核对；历史应用测试按原日期保留。Termux 配套历史见 [参考资源](reference/README.md)。其他机型、固件、GPU、proot 和非 root/sandbox 配置未验证。
@@ -81,7 +80,8 @@ WebKitGTK 适配使用 GPU 合成与共享内存帧传输，不能称作端到�
 | Vulkan / AHB | 逻辑设备、真实指令提交与读回；AHB 发送/接收、读回和释放通过 |
 | OpenGL / Zink | 实际齿轮窗口、Mali renderer 和正确 RGB 画面通过 |
 | Chromium | ANGLE Vulkan/Mali、WebGL/WebGL2、像素读回与 Android 画面通过 |
-| ChatGPT 桌面应用 | 独立实例 GPU 路径与窗口短测通过；不代表在线服务内容验收 |
+| ChatGPT 桌面应用 | 用户确认宠物黑底消失，实际窗口色深为 32 位 |
+| IntelliJ IDEA | JBR 透明图标和浮窗完成 8 轮最终画面检查。日常编辑器中的闪烁待单独实测 |
 | Trae CN | 独立实例欢迎页与 GPU 短测通过；附精确条件的一次启动容错 |
 | CC Switch | 普通 Zink/Vulkan 硬件入口与实际窗口短测通过；不强制 WebKit preload/SHM 透明策略 |
 | 候选框/菜单 | 已有 X11 裁剪补丁在作者设备有验证；更换组件后仍需回归 |
@@ -99,7 +99,7 @@ bash scripts/install.sh "$(cat build/last-stage.txt)" /opt/pad7spro-gpu
 
 依赖安装、挂载条件、入口链接和设备迁移步骤见 [复现流程](docs/setup.md)及 [构建说明](docs/build.md)。`activate-desktop.py` 是作者设备的已知入口迁移工具，不能当作任意 rootfs 的全新安装器。
 
-X11 rc1 从固定提交、子模块及 0001–0017 补丁全新构建并已在本设备安装；配套 loader 同源构建。Linux WSI 保持 0012。当前包、已运行进程及发布身份分别见 CURRENT-STATE；历史 r3.5 验收见[原始证据](evidence/deferred-copy-wake-2026-10-17.json)。
+r3.7 包含 WSI 补丁 0013 和 Termux:X11 补丁 0018。配套 APK 和 loader 来自同一次构建。设备上的 APK 哈希与透明窗口测试使用的产物一致。[实机记录](docs/CURRENT-STATE.md)
 
 ## 文档
 
