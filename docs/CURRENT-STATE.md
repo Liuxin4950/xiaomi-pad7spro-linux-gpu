@@ -2,6 +2,8 @@
 
 **平板的 GPU 桥接已定版为 r3.7，用户确认 Codex 宠物黑底消失。** 本版沿用已实测的 argb1 构建，已核对 Linux 入口、Termux:X11 两进程的 APK 映射和 XFCE 合成器。IDEA 日常编辑器闪烁仍待用户实测。[r3.7 发布说明](r3.7-release.md)
 
+2026-12-01 追加 Chromium 共享区稳定性修复。系统 `/usr/local/bin/gpu-run` 已更新，对 Chromium/Electron 硬件启动增加 `--disable-dev-shm-usage`，使用现有 `/tmp` 作为 Chromium 临时共享文件路径，GPU 后端保持原样。隔离腾讯云页面复现和修复后短时 X11 Mali 验证见[证据](../evidence/chromium-shm-stability-20261201.json)。当前 Chromium 进程不会热加载新参数，需在保存工作后正常重开浏览器。原 launcher 备份和哈希见证据文件。
+
 ## 当前运行身份
 
 | 对象 | 实机回读 |
@@ -57,3 +59,9 @@ WSI 0013 按窗口深度导入 pixmap，并按实际 visual 报告透明模式�
 - [整理前全文](history/2026-11-11-CURRENT-STATE-before-release-consolidation.md)。历史 APK、CSV、trace 不改值。
 
 APK 切换先准备、校验、备份并由用户安排安全会话切换；不得全局 pkill 或自动重启 Termux。正式状态以证据为准，不能根据文件名推断。
+
+## 2026-12-04 Termux:X11 Present-copy 候选
+
+已基于锁定的 d55f1b7 + 0018 源码完成新鲜 arm64 native 构建与 APK 签名，候选版名为 1.03.01-d55f1b7-gpu-r3.7-present1，SHA-256 为 1a4db21a565e093aa33a8a499d52f439f2736cba388aa1f594eee3f9813b6df3。修复把共享屏幕/继承 pixmap 的 Present copy 留给带 GC clip 的 X server 复制路径，并修正重定向窗口 GPU copy 的 Damage 屏幕坐标。候选包及安装前 APK、补丁、回归摘要和校验表位于 build/r3.7-present1-20261204/handoff/。
+
+用户于 12 月 4 日反馈已重启并测试，未复现问题。随后只读核对却发现当前安装包和两个运行进程仍对应旧 argb1 APK，SHA-256 为 b62b3ca2460370d6eda0fbb797d027d510bb008d96a674a6059298265ec71d66，versionName 为 1.03.01-d55f1b7-gpu-r3.6-argb1。present1 候选 SHA-256 为 1a4db21a565e093aa33a8a499d52f439f2736cba388aa1f594eee3f9813b6df3，尚未映射到当前进程。独立 :198 Mali 测试显示验证了非合成 Present 窗口的弹窗遮挡与 unmap 暴露恢复，renderer 为 Mali-G925-Immortalis。Composite 重定向自动夹具没有形成有效 damage 序列。现有实机的通过反馈尚不能对应到候选包，该候选的平板验证状态待核实。

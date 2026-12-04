@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-01",
+  "issue": "Chromium exits while loading cloud.tencent.com",
+  "environment": {
+    "chromium": "152.0.7977.82-1~deb13u1",
+    "bridge_version": "r3.7",
+    "prefix": "/opt/pad7spro-gpu-r36-argb1",
+    "tmp_filesystem_available_bytes": 226559291392,
+    "dev_shm_size_bytes": 268435456,
+    "dev_shm_available_bytes_before_test": 120586240
+  },
+  "diagnosis": {
+    "font_data_service_fatal": "components/services/font_data/font_data_service_impl.cc:373",
+    "failed_operations": [
+      {
+        "syscall": "fallocate",
+        "result": "ENOSPC"
+      },
+      {
+        "syscall": "pwrite64",
+        "result": "ENOSPC"
+      }
+    ],
+    "following_exit": "SIGABRT",
+    "gpu_path_change_required": false
+  },
+  "fix": {
+    "launcher": "/usr/local/bin/gpu-run",
+    "launcher_target": "/opt/pad7spro-gpu-r36-argb1/bin/gpu-run",
+    "argument": "--disable-dev-shm-usage",
+    "affected_routes": "Chromium/Electron hardware routes",
+    "software_fallback_enabled": false
+  },
+  "verification": [
+    {
+      "test": "ANGLE Vulkan headless Tencent Cloud page with isolated profile and --disable-dev-shm-usage",
+      "result": "exit 0; emitted 705685-byte DOM; Tencent Cloud page title present; no font service fatal"
+    },
+    {
+      "test": "native Skia Vulkan headless Tencent Cloud page with isolated profile and --disable-dev-shm-usage",
+      "result": "exit 0; emitted 700855-byte DOM; Tencent Cloud page title present; no font service fatal"
+    },
+    {
+      "test": "native Skia Vulkan X11 app window with isolated profile and --disable-dev-shm-usage",
+      "result": "browser and renderer remained alive for 10 seconds; page title present; GPU process mapped /dev/mali0; no crash report in isolated profile"
+    },
+    {
+      "test": "tests/test_gpu_run.py",
+      "result": "26 tests passed"
+    }
+  ],
+  "limitations": [
+    "The user's existing Chromium process was left running and has not loaded the updated launcher argument.",
+    "The X11 verification was a short 10-second observation, not long-duration acceptance.",
+    "The headless tests verify page load and font-service stability, not Mali rendering because headless Vulkan initialization is unavailable in this environment."
+  ],
+  "launcher_sha256_before": "c048ca90c01b16ffa22ebd2187edf932691ace6f366c5ccff86e042fd4aac129",
+  "launcher_sha256_after": "ee2f9fc7b80b03d173129196261d23a6e224418b33940e1dc9bda7fb369fd630",
+  "backup": "/opt/cc-switch-update-helper/backups/chromium-shm-20261201/gpu-run.before"
+}

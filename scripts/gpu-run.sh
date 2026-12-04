@@ -326,6 +326,11 @@ main() {
       [[ $EUID != 0 ]] || arguments+=(--no-sandbox)
       arguments+=(--disable-gpu-sandbox --use-gl=angle --use-angle=vulkan \
         --enable-gpu --enable-gpu-rasterization --disable-software-rasterizer --ozone-platform=x11)
+      # This Android chroot exposes a small /dev/shm. Chromium's font-data
+      # service can fail an allocation with ENOSPC even while the host /tmp
+      # filesystem has space, then abort the browser before page rendering.
+      # Keep GPU rendering enabled and move Chromium shared files to TMPDIR.
+      arguments+=(--disable-dev-shm-usage)
       case "${PAD_GPU_SKIA_BACKEND:-native}" in
         native)
           # Direct Vulkan for 2D raster/compositing; WebGL uses ANGLE Vulkan.

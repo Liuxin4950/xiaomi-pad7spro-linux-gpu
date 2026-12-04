@@ -95,7 +95,7 @@
   ],
   "termux_x11": {
     "url": "https://github.com/termux/termux-x11.git",
-    "version_name": "1.03.01-d55f1b7-gpu-r3.6-argb1",
+    "version_name": "1.03.01-d55f1b7-gpu-r3.7-present1",
     "commit": "d55f1b7e575de0a7d2b03c5882d5e3d375d01a4f",
     "patches": [
       {
@@ -169,6 +169,10 @@
       {
         "path": "patches/termux-x11/0018-preserve-argb-pixmaps.patch",
         "sha256": "223d6a436ed56c21c4ace04652cff59cb6e9541f3dbd1925fb594b25fdda1cc0"
+      },
+      {
+        "path": "patches/termux-x11/0019-present-private-copy-and-damage.patch",
+        "sha256": "db8952356dc63aa7fd0ed17138b58bb147aa16013c95f578044a243c08645926"
       }
     ],
     "build": "Optional Android APK; built separately from the Linux bridge"

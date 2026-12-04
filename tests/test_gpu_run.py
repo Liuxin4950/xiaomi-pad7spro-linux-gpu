@@ -155,6 +155,7 @@ class LauncherTests(unittest.TestCase):
                 data = self.data(self.run_launcher('auto', self.prefix / 'bin' / name, '--user-data-dir=/tmp/test'))
                 self.assertIn('--use-angle=vulkan', data['argv'])
                 self.assertIn('--disable-software-rasterizer', data['argv'])
+                self.assertIn('--disable-dev-shm-usage', data['argv'])
                 self.assertEqual(data['argv'][-1], '--user-data-dir=/tmp/test')
         data = self.data(self.run_launcher('auto', self.prefix / 'bin/electron42-unknown'))
         self.assertEqual(data['argv'], [])

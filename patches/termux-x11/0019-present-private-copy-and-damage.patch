@@ -1,0 +1,107 @@
+--- a/lorie/src/main/cpp/patches/xserver.patch
++++ b/lorie/src/main/cpp/patches/xserver.patch
+@@ -318,6 +318,7 @@
+      present_unflip_ptr                  unflip;
+      present_check_flip2_ptr             check_flip2;
+  
++diff --git a/present/present_execute.c b/present/present_execute.c
+ --- a/present/present_execute.c
+ +++ b/present/present_execute.c
+ @@ -33,6 +33,8 @@
+@@ -329,7 +330,7 @@
+  
+      screen_priv->re_execute(vblank);
+  }
+-@@ -67,6 +69,57 @@
++@@ -67,6 +69,64 @@
+      WindowPtr                   window = vblank->window;
+      ScreenPtr                   screen = window->drawable.pScreen;
+      present_screen_priv_ptr screen_priv = present_screen_priv(screen);
+@@ -340,10 +341,15 @@
+ +    int16_t                     gpuCopyYOff = (int16_t) (vblank->y_off + window->drawable.y - gpuCopyDst->screen_y);
+ +    RegionPtr                   gpuCopyRegion = NULL;
+ +
+-+    /* present_copy_region uses a GC, whose composite clip automatically excludes siblings above
+-+     * the target window.  The GPU fast path bypasses that GC, so build the equivalent source-space
+-+     * region explicitly.  Without this, every full-window frame overwrites popup/IME windows that
+-+     * were drawn into the root pixmap after the previous frame. */
+++    /* A deferred write must target the window's own manually redirected backing
+++     * pixmap. Screen pixmaps (including a live flip pixmap) and inherited
+++     * pixmaps can be shared with other windows. Use the server-thread GC
+++     * copy for those so a saved clip cannot write over later window changes. */
+++    Bool gpuCopyPrivate = window->realized && window->parent &&
+++        window->redirectDraw == RedirectDrawManual &&
+++        gpuCopyDst != screen->GetScreenPixmap(screen) &&
+++        gpuCopyDst != screen->GetWindowPixmap(window->parent);
+++
+ +    if (!vblank->gpu_copy_pending) {
+ +        present_window_priv_ptr history = present_get_window_priv(window, TRUE);
+ +        /* The update hint is relative to prior content. Clipping, movement,
+@@ -361,33 +367,35 @@
+ +            history->lorie_copy_window_serial = window->drawable.serialNumber;
+ +            history->lorie_copy_dst_serial = gpuCopyDst->drawable.serialNumber;
+ +        }
+-+        if (vblank->update) {
+-+            gpuCopyRegion = RegionCreate(NULL, 1);
+-+            if (gpuCopyRegion)
+-+                RegionCopy(gpuCopyRegion, vblank->update);
+-+        } else {
+-+            BoxRec full = { 0, 0, (short) vblank->pixmap->drawable.width,
+-+                            (short) vblank->pixmap->drawable.height };
+-+            gpuCopyRegion = RegionCreate(&full, 1);
+-+        }
+-+
+-+        /* A redirected window has its own backing pixmap and must retain obscured pixels for the
+-+         * compositor.  Only copies into the real screen pixmap use the window visibility clip. */
+-+        if (gpuCopyRegion && gpuCopyDst == screen->GetScreenPixmap(screen)) {
+-+            RegionRec visible;
+-+            RegionInit(&visible, NULL, 1);
+-+            RegionCopy(&visible, &window->clipList);
+-+            RegionTranslate(&visible, -(window->drawable.x + vblank->x_off),
+-+                             -(window->drawable.y + vblank->y_off));
+-+            RegionIntersect(gpuCopyRegion, gpuCopyRegion, &visible);
+-+            RegionUninit(&visible);
+++        if (gpuCopyPrivate) {
+++            if (vblank->update) {
+++                gpuCopyRegion = RegionCreate(NULL, 1);
+++                if (gpuCopyRegion)
+++                    RegionCopy(gpuCopyRegion, vblank->update);
+++            } else {
+++                BoxRec full = { 0, 0, (short) vblank->pixmap->drawable.width,
+++                                (short) vblank->pixmap->drawable.height };
+++                gpuCopyRegion = RegionCreate(&full, 1);
+++            }
+++
+++            /* The redirected clip includes the pixels obscured by other top-level
+++             * windows, while still excluding children drawn into this pixmap. */
+++            if (gpuCopyRegion) {
+++                RegionRec visible;
+++                RegionInit(&visible, NULL, 1);
+++                RegionCopy(&visible, &window->clipList);
+++                RegionTranslate(&visible, -(window->drawable.x + vblank->x_off),
+++                                 -(window->drawable.y + vblank->y_off));
+++                RegionIntersect(gpuCopyRegion, gpuCopyRegion, &visible);
+++                RegionUninit(&visible);
+++            }
+ +        }
+ +
+ +    }
+  
+      /* If present_flip failed, we may have to requeue for the next MSC */
+      if (vblank->exec_msc == crtc_msc + 1 &&
+-@@ -76,15 +129,82 @@
++@@ -76,15 +136,84 @@
+                                               vblank->event_id,
+                                               vblank->exec_msc)) {
+          vblank->queued = TRUE;
+@@ -434,7 +442,9 @@
+ +         * ops that Damage tracking hooks into, so report it manually - same drawable and region
+ +         * present_scmd.c's flip success path already uses, so this also reaches Composite's
+ +         * per-window damage for redirected windows, not just lorie's own root damage. */
+-+        RegionTranslate(gpuCopyRegion, vblank->x_off, vblank->y_off);
+++        /* Damage on a window expects screen coordinates, even when redirected. */
+++        RegionTranslate(gpuCopyRegion, window->drawable.x + vblank->x_off,
+++                        window->drawable.y + vblank->y_off);
+ +        DamageDamageRegion(&window->drawable, gpuCopyRegion);
+ +        RegionDestroy(gpuCopyRegion);
+ +        gpuCopyRegion = NULL;
