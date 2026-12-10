@@ -19,11 +19,11 @@ Android 侧另取 `pm path com.termux.x11` 和实际 APK 哈希，分别核对�
 - 新 Termux 保留 rootfs 时按安装指南运行 bootstrap。只安装依赖和入口，不替换 APK或启动桌面。
 - `debian-stop.sh` 无参数会结束整个 chroot 的应用，包括桌面上的 Codex。先保存工作，再安排切换时间。
 
-## 12 月 10 日的 present3 候选
+## 12 月 10 日 present3 修复及回退
 
-平板的“下载”目录下已备好 `Termux-X11-present3/termux-x11-present3.apk`、`installed-argb1.apk` 和 `SHA256SUMS`。前者的 SHA-256 为 `79a05e4c32f9243c9ea5353e1aeccd7883395f66fb0680a28101af2e15c8aa80`，后者是从日用安装位置复制的原包。两包的应用 ID、版本号 15 和签名证书一致。
+用户已安装 present3、重启 X11 并确认 Qoder 和 Chromium 纯色窗口问题修复。候选 APK SHA-256 为 `79a05e4c32f9243c9ea5353e1aeccd7883395f66fb0680a28101af2e15c8aa80`。平板“下载”目录仍保留 `Termux-X11-present3/installed-argb1.apk` 作为回退包；其应用 ID、版本号 15 和签名证书与 present3 一致。此状态来自用户实测反馈，本次记录未重新读取设备安装包哈希或运行进程映射。
 
-由用户安排切换时段。先保存桌面工作，在平板原生 Termux 执行 `bash ~/debian-stop.sh`。通过 Android 文件管理器打开 `termux-x11-present3.apk` 并确认更新，随后在原生 Termux 执行 `bash ~/debian-desktop.sh`。需要回退时，按相同步骤选择 `installed-argb1.apk`。再次启动后按上文分别核对前端和 server 所映射的包，再打开日用浏览器和 Qoder。[候选验证记录](../evidence/x11-imported-row-stride-20261210.json)
+如需回退，先保存桌面工作，在平板原生 Termux 执行 `bash ~/debian-stop.sh`，通过 Android 文件管理器安装 `installed-argb1.apk`，再运行 `bash ~/debian-desktop.sh`。重启后按上文核对前端和 server 映射的 APK。[修复验证记录](../evidence/x11-imported-row-stride-20261210.json)
 
 ## 备份和恢复
 

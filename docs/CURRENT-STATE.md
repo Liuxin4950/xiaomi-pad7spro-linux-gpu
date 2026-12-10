@@ -1,14 +1,14 @@
 # 当前状态（2026-12-10）
 
-**平板的 GPU 桥接已定版为 r3.7，用户确认 Codex 宠物黑底消失。** 本版沿用已实测的 argb1 构建，已核对 Linux 入口、Termux:X11 两进程的 APK 映射和 XFCE 合成器。IDEA 日常编辑器闪烁仍待用户实测。[r3.7 发布说明](r3.7-release.md)
+**平板的 Linux GPU 桥接已定版为 r3.7，用户确认 Codex 宠物黑底消失。** Linux 侧沿用已实测的 argb1 构建，Termux:X11 已更新至 present3 并通过用户复测。此前已核对 Linux 入口、Termux:X11 进程映射和 XFCE 合成器。IDEA 日常编辑器闪烁仍待用户实测。[r3.7 发布说明](r3.7-release.md)
 
-**12 月 10 日，Termux:X11 的 present3 候选已修复平板隔离会话中的 Qoder 和 Chromium 纯色窗口。** 在失败的 present2 中，Qoder 的 1294×837 源 pixmap 行距为零，837 行都显示第一行。Chromium 的 975 像素宽缓冲同样报告描述符行距为零，Android 锁定的单平面给出了实际每行 3904 字节。0020 在首次 CPU 映射时读取并校验这个行距，将它传给 X server 的复制操作。
+**12 月 10 日，用户已安装并重启到 Termux:X11 present3，在平板日常使用中确认 Qoder 和 Chromium 纯色窗口问题修复。** 修复针对导入的 Mali Vulkan pixmap 行距为零：Qoder 的 1294×837 pixmap 曾将 837 行都显示成首行，Chromium 的 975 像素宽缓冲也报告零行距。补丁 0020 在首次 CPU 映射时读取并校验 Android 实际行距，再传给 X server 的复制操作。
 
-同页 Qoder 在无合成器的首次显示中，X11 与应用内截图的 1,083,078 个可见像素全部一致。开启及关闭 XFCE 合成器分别验证了 Chromium 纵向四色、弹窗遮挡、移除弹窗及最小化恢复，并采样了 Android 输出。日用前后端仍加载 argb1。present3 已签名并备好回退包，日用安装、冷启动与用户复测待完成。[实机记录](../evidence/x11-imported-row-stride-20261210.json) · [安装和回退](tablet-handoff.md)
+同页 Qoder 在无合成器的首次显示中，X11 与应用内截图的 1,083,078 个可见像素全部一致。开启及关闭 XFCE 合成器分别验证了 Chromium 纵向四色、弹窗遮挡、移除弹窗及最小化恢复，并采样了 Android 输出。以上隔离验证与用户随后进行的日用平板重启和复测相互补充。用户确认重启后使用正常。当前 APK 的实时哈希和进程映射未在本次文档更新中重新读取。[实机记录](../evidence/x11-imported-row-stride-20261210.json) · [安装和回退](tablet-handoff.md)
 
 2026-12-01 追加 Chromium 共享区稳定性修复。系统 `/usr/local/bin/gpu-run` 已更新，对 Chromium/Electron 硬件启动增加 `--disable-dev-shm-usage`，使用现有 `/tmp` 作为 Chromium 临时共享文件路径，GPU 后端保持原样。隔离腾讯云页面复现和修复后短时 X11 Mali 验证见[证据](../evidence/chromium-shm-stability-20261201.json)。当前 Chromium 进程不会热加载新参数，需在保存工作后正常重开浏览器。原 launcher 备份和哈希见证据文件。
 
-## 当前运行身份
+## 安装 present3 前的运行身份回读
 
 | 对象 | 实机回读 |
 |---|---|
