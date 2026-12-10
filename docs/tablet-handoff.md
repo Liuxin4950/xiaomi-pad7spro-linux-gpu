@@ -19,6 +19,12 @@ Android 侧另取 `pm path com.termux.x11` 和实际 APK 哈希，分别核对�
 - 新 Termux 保留 rootfs 时按安装指南运行 bootstrap。只安装依赖和入口，不替换 APK或启动桌面。
 - `debian-stop.sh` 无参数会结束整个 chroot 的应用，包括桌面上的 Codex。先保存工作，再安排切换时间。
 
+## 12 月 10 日的 present3 候选
+
+平板的“下载”目录下已备好 `Termux-X11-present3/termux-x11-present3.apk`、`installed-argb1.apk` 和 `SHA256SUMS`。前者的 SHA-256 为 `79a05e4c32f9243c9ea5353e1aeccd7883395f66fb0680a28101af2e15c8aa80`，后者是从日用安装位置复制的原包。两包的应用 ID、版本号 15 和签名证书一致。
+
+由用户安排切换时段。先保存桌面工作，在平板原生 Termux 执行 `bash ~/debian-stop.sh`。通过 Android 文件管理器打开 `termux-x11-present3.apk` 并确认更新，随后在原生 Termux 执行 `bash ~/debian-desktop.sh`。需要回退时，按相同步骤选择 `installed-argb1.apk`。再次启动后按上文分别核对前端和 server 所映射的包，再打开日用浏览器和 Qoder。[候选验证记录](../evidence/x11-imported-row-stride-20261210.json)
+
 ## 备份和恢复
 
 当前 argb1 与上一版 rc1 的 APK、校验表、切换时的 XFCE 配置和实机回执保存在 `/opt/pad7spro-gpu-release-test/releases/r3.6-argb1/`。需要回退时，在平板原生 Termux 保存工作后运行以下命令。脚本一并恢复 Linux 入口与合成设置。

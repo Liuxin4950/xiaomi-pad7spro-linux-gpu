@@ -37,6 +37,7 @@ def main():
     queue = 'struct test_server_state { int lock, lockingPid; uint8_t waitForNextFrame;\n' + header[start:end] + '\n};\n'
     names = ['lorieTryScheduleGpuCopy', 'lorieGpuCopyIsDone', 'lorieGpuCopyFailed', 'lorieGpuCopyAck']
     scoped = 'static void lorieReleaseCpuMapping(' in implementation
+    imported_pitch = 'priv->imported && !pPix->devKind' in implementation
     ordered = 'static Bool lorieLockGpuForCpuAccess(' in implementation
     deferred_wake = 'static void loriePerformFrameVblanks(' in implementation
     if scoped:
@@ -51,6 +52,7 @@ def main():
         (out / 'production-types.h').write_text(('#define TEST_DEFERRED_COPY_WAKE 1\n' if deferred_wake else '')
                                                + ('#define TEST_QUEUED_CPU_GPU_ORDER 1\n' if ordered else '')
                                                + ('#define TEST_SCOPED_CPU_ACCESS 1\n' if scoped else '')
+                                               + ('#define TEST_IMPORTED_PIXMAP_PITCH 1\n' if imported_pitch else '')
                                                + types + queue)
         (out / 'production-copy.h').write_text('\n'.join(function(implementation, name) for name in names))
         binary = out / 'regression'

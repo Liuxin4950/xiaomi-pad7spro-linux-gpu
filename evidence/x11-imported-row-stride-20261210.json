@@ -1,0 +1,234 @@
+{
+  "date": "2026-12-10",
+  "device": "Xiaomi Pad 7S Pro",
+  "candidate": "1.03.01-d55f1b7-gpu-r3.7-present3",
+  "comparison": "Isolated Android app_process and ImageReader surface at 3200x2054, Qoder scale 1.875. CDP image cropped at top left to the 1294x837 X child. X and Android sampled before CDP. The surface includes the cursor.",
+  "present2": {
+    "apk_sha256": "0322df47c1dc39bc13ffb3cf5f27ff8b2f93ca16e60d70334bc25ee83b289927",
+    "tested_native_sha256": "34a670bdb2104d5b9b720f0b210fb36982a9599019b2670085c539dc2534b5c3"
+  },
+  "present3": {
+    "apk_sha256": "79a05e4c32f9243c9ea5353e1aeccd7883395f66fb0680a28101af2e15c8aa80",
+    "tested_native_sha256": "ac4d1a308a73ae0355a4dae56ec5e22904742f93ee4817cf5695a43fd740e0af"
+  },
+  "signer_certificate_sha256": "b6da01480eefd5fbf2cd3771b8d1021ec791304bdd6c4bf41d3faabad48ee5e1",
+  "present2_debug": {
+    "qoder_copy_width": 1294,
+    "qoder_copy_height": 837,
+    "qoder_pixmap_devKind_bytes": 0,
+    "chromium_import": {
+      "width": 975,
+      "height": 668,
+      "dri3_row_bytes": 3904,
+      "ahb_descriptor_stride_pixels": 0,
+      "lockPlanes_status": 0,
+      "planes": 1,
+      "pixel_bytes": 4,
+      "plane_row_bytes": 3904
+    }
+  },
+  "qoder": {
+    "before_no_compositor": {
+      "initial": {
+        "size": [
+          1294,
+          837
+        ],
+        "pixels": 1083078,
+        "x_distinct_rows": 1,
+        "x_distinct_colors": 2,
+        "x_matches_cdp": 569105,
+        "root_matches_x": 1083078,
+        "android_matches_x": 1082825
+      },
+      "restore": {
+        "size": [
+          1294,
+          837
+        ],
+        "pixels": 1083078,
+        "x_distinct_rows": 1,
+        "x_distinct_colors": 2,
+        "x_matches_cdp": 569107,
+        "root_matches_x": 1083078,
+        "android_matches_x": 1082825
+      }
+    },
+    "after_no_compositor": {
+      "initial": {
+        "size": [
+          1294,
+          837
+        ],
+        "pixels": 1083078,
+        "x_distinct_rows": 765,
+        "x_distinct_colors": 117274,
+        "x_matches_cdp": 1083078,
+        "root_matches_x": 1083078,
+        "android_matches_x": 1082870
+      },
+      "restore": {
+        "size": [
+          1294,
+          837
+        ],
+        "pixels": 1083078,
+        "x_distinct_rows": 765,
+        "x_distinct_colors": 117467,
+        "x_matches_cdp": 1083037,
+        "root_matches_x": 1083078,
+        "android_matches_x": 1082869
+      }
+    },
+    "after_with_compositor": {
+      "initial": {
+        "size": [
+          1294,
+          837
+        ],
+        "pixels": 1083078,
+        "x_distinct_rows": 765,
+        "x_distinct_colors": 117464,
+        "x_matches_cdp": 1083071,
+        "root_matches_x": 1083078,
+        "android_matches_x": 1082869
+      },
+      "restore": {
+        "size": [
+          1294,
+          837
+        ],
+        "pixels": 1083078,
+        "x_distinct_rows": 765,
+        "x_distinct_colors": 117464,
+        "x_matches_cdp": 1083071,
+        "root_matches_x": 1083078,
+        "android_matches_x": 1082869
+      }
+    }
+  },
+  "chromium": {
+    "before_no_compositor": {
+      "initial_rgb": {
+        "x": [
+          "#f6f5f4",
+          "#f6f5f4",
+          "#f6f5f4",
+          "#f6f5f4"
+        ],
+        "root": [
+          "#f6f5f4",
+          "#f6f5f4",
+          "#f6f5f4",
+          "#f6f5f4"
+        ],
+        "internal": [
+          "#ed2040",
+          "#1cbd7a",
+          "#385be2",
+          "#f4af23"
+        ]
+      }
+    },
+    "after_no_compositor": {
+      "initial_rgb": {
+        "x": [
+          "#ed2040",
+          "#1cbd7a",
+          "#385be2",
+          "#f4af23"
+        ],
+        "root": [
+          "#ed2040",
+          "#1cbd7a",
+          "#385be2",
+          "#f4af23"
+        ],
+        "internal": [
+          "#ed2040",
+          "#1cbd7a",
+          "#385be2",
+          "#f4af23"
+        ]
+      },
+      "popup_protected_during_repaints": 3,
+      "popup_sample_pixels": 5520,
+      "uncovered_page_rgb": "#385be2",
+      "hidden_desktop_rgb": "#112233",
+      "restored_rgb": [
+        "#f4af23",
+        "#385be2",
+        "#1cbd7a",
+        "#ed2040"
+      ],
+      "android_surface_checked": true
+    },
+    "after_with_compositor": {
+      "initial_rgb": {
+        "x": [
+          "#ed2040",
+          "#1cbd7a",
+          "#385be2",
+          "#f4af23"
+        ],
+        "root": [
+          "#ed2040",
+          "#1cbd7a",
+          "#385be2",
+          "#f4af23"
+        ],
+        "internal": [
+          "#ed2040",
+          "#1cbd7a",
+          "#385be2",
+          "#f4af23"
+        ]
+      },
+      "popup_protected_during_repaints": 3,
+      "popup_sample_pixels": 5520,
+      "uncovered_page_rgb": "#385be2",
+      "hidden_desktop_rgb": "#000000",
+      "restored_rgb": [
+        "#f4af23",
+        "#385be2",
+        "#1cbd7a",
+        "#ed2040"
+      ],
+      "android_surface_checked": true
+    }
+  },
+  "processes": {
+    "qnew": {
+      "app_pid": 2234,
+      "gpu_pid": 2308,
+      "mapped_libraries": [
+        "/opt/pad7spro-gpu-r36-argb1/lib/libsysvk.so",
+        "/opt/pad7spro-gpu-r36-argb1/share/vulkan/implicit_layer.d/libVkLayer_window_system_integration.so",
+        "/vendor/lib64/egl/libGLES_mali.so",
+        "/vendor/lib64/hw/vulkan.mali.so"
+      ]
+    },
+    "chnew": {
+      "app_pid": 27465,
+      "gpu_pid": 27525,
+      "mapped_libraries": [
+        "/opt/pad7spro-gpu-r36-argb1/lib/libsysvk.so",
+        "/opt/pad7spro-gpu-r36-argb1/share/vulkan/implicit_layer.d/libVkLayer_window_system_integration.so",
+        "/vendor/lib64/egl/libGLES_mali.so",
+        "/vendor/lib64/hw/vulkan.mali.so"
+      ]
+    }
+  },
+  "daily": {
+    "frontend_pid": 10778,
+    "server_pid": 10737,
+    "mapped_apk_sha256": "b62b3ca2460370d6eda0fbb797d027d510bb008d96a674a6059298265ec71d66",
+    "present3_installed": false,
+    "user_session_test": "pending"
+  },
+  "test_compositor_owner": "0x200032",
+  "recording": "Local private device checks and frames, including PIDs, captured before diagnostic cleanup.",
+  "local_build": "/opt/pad7spro-gpu-release-test/repository/build/r3.7-present3-20261210",
+  "local_capture_archive": "/opt/pad7spro-gpu-release-test/repository/build/r3.7-present3-20261210/handoff/device-check.tar.gz",
+  "capture_archive_sha256": "44748641f78bc2bbd38200a815fcf9acfccd3a970e8c9e90ac96397b93d3d569"
+}

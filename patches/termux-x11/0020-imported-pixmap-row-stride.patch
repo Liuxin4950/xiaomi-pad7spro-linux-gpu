@@ -1,0 +1,57 @@
+--- a/lorie/src/main/cpp/lorie/buffer.c
++++ b/lorie/src/main/cpp/lorie/buffer.c
+@@ -350,15 +350,36 @@
+     if (buffer->desc.type == LORIEBUFFER_REGULAR || buffer->desc.type == LORIEBUFFER_FD)
+         buffer->lockedData = buffer->desc.data;
+     else if (buffer->desc.type == LORIEBUFFER_AHARDWAREBUFFER) {
+-        if (__builtin_available(android 26, *))
+-            ret = AHardwareBuffer_lock(buffer->desc.buffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN | AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN, -1, NULL, &buffer->lockedData);
++        const uint64_t usage = AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN | AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN;
++        if (!buffer->desc.stride) {
++            // Some exported Vulkan images report no descriptor pitch. Get the
++            // address and row pitch of the same CPU mapping from the mapper.
++            if (__builtin_available(android 29, *)) {
++                AHardwareBuffer_Planes planes = {0};
++                ret = AHardwareBuffer_lockPlanes(buffer->desc.buffer, usage, -1, NULL, &planes);
++                if (!ret) {
++                    const AHardwareBuffer_Plane *plane = &planes.planes[0];
++                    if (planes.planeCount != 1 || !plane->data || plane->pixelStride != 4 ||
++                        plane->rowStride % 4 || plane->rowStride > INT32_MAX ||
++                        plane->rowStride / 4 < (uint32_t) buffer->desc.width) {
++                        AHardwareBuffer_unlock(buffer->desc.buffer, NULL);
++                        ret = EINVAL;
++                    } else {
++                        buffer->lockedData = plane->data;
++                        buffer->desc.stride = (int32_t) (plane->rowStride / 4);
++                    }
++                }
++            } else {
++                ret = ENOTSUP;
++            }
++        } else if (__builtin_available(android 26, *)) {
++            ret = AHardwareBuffer_lock(buffer->desc.buffer, usage, -1, NULL, &buffer->lockedData);
++        }
+     }
+ 
+     if (out)
+-        *out = buffer->lockedData;
+-
+-    buffer->locked = 1;
+-
++        *out = ret ? NULL : buffer->lockedData;
++    buffer->locked = !ret;
+     return ret;
+ }
+ 
+--- a/lorie/src/main/cpp/lorie/InitOutput.c
++++ b/lorie/src/main/cpp/lorie/InitOutput.c
+@@ -1397,6 +1397,9 @@
+     } else
+         priv->wasLocked = TRUE;
+ 
++    // The first CPU lock resolves the pitch of descriptor-less Vulkan rows.
++    if (priv->imported && !pPix->devKind)
++        pPix->devKind = LorieBuffer_description(priv->buffer)->stride * 4;
+     pPix->devPrivate.ptr = priv->locked ?: priv->mem;
+     return TRUE;
+ }

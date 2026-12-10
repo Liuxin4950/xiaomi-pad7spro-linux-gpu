@@ -17,11 +17,11 @@ typedef struct { int16_t x1, y1, x2, y2; } BoxRec, *BoxPtr;
 typedef struct { int count; BoxPtr rects; } RegionRec, *RegionPtr;
 #define RegionNumRects(r) ((r)->count)
 #define RegionRects(r) ((r)->rects)
-typedef struct { uint64_t id; int type; } LorieBuffer_Desc;
+typedef struct { uint64_t id; int type, stride; } LorieBuffer_Desc;
 typedef struct { LorieBuffer_Desc desc; int refs, pending, sampleable, cpu_locked; } LorieBuffer;
-typedef struct { LorieBuffer *buffer; void *mem, *locked; int wasLocked; } LoriePixmapPriv;
+typedef struct { LorieBuffer *buffer; void *mem, *locked; int wasLocked, imported; } LoriePixmapPriv;
 typedef struct { struct { unsigned width, height; } drawable; LoriePixmapPriv priv;
-                 struct { void *ptr; } devPrivate; } PixmapRec, *PixmapPtr;
+                 struct { void *ptr; } devPrivate; int devKind; } PixmapRec, *PixmapPtr;
 #define LORIE_PIXMAP_PRIV_FROM_PIXMAP(p) (&(p)->priv)
 static struct test_server_state state;
 static struct {
@@ -165,7 +165,7 @@ static void reset(uint32_t read, uint32_t write, int redirected) {
     memset(&server, 0, sizeof(server));
     server.state = &state;
     server.gpuCopySerialCounter = 50;
-    src = (LorieBuffer){{7,1},1,0,1,0}; dst = (LorieBuffer){{8,1},1,0,1,0};
+    src = (LorieBuffer){{7,1,96},1,0,1,0}; dst = (LorieBuffer){{8,1,96},1,0,1,0};
     source = (PixmapRec){.drawable={96,96},.priv={.buffer=&src}};
     destination = (PixmapRec){.drawable={96,96},.priv={.buffer=&dst}};
     screen.devPrivate = redirected ? &source : &destination;
@@ -339,6 +339,16 @@ int main(void) {
 #ifdef TEST_SCOPED_CPU_ACCESS
     scoped_cpu_access();
     puts("X11_SCOPED_CPU_ACCESS_OK: lazy root mapping, CPU writes/reads, flush before GPU release, mapping failure unlock");
+#endif
+#ifdef TEST_IMPORTED_PIXMAP_PITCH
+    reset(0, 0, 0);
+    source.priv.imported = 1;
+    source.drawable.width = 975;
+    src.desc.stride = 976;
+    assert(loriePrepareAccess(&source, EXA_PREPARE_SRC));
+    assert(source.devKind == 3904);
+    lorieFinishAccess(&source, EXA_PREPARE_SRC);
+    puts("X11_IMPORTED_PIXMAP_PITCH_OK");
 #endif
 #ifdef TEST_QUEUED_CPU_GPU_ORDER
     ordered_cpu_access();
