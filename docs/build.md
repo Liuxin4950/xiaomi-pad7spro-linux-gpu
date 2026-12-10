@@ -1,6 +1,6 @@
 # 从固定源码构建
 
-> 当前为 [r3.7](r3.7-release.md)。Linux WSI 构建需要 XCB Render 开发文件（Debian 包 `libxcb-render0-dev`）。本机运行路径见 [CURRENT-STATE](CURRENT-STATE.md)，早期构建记录保留原日期。
+> 当前为 [r4.0](r4.0-release.md)。Linux WSI 构建需要 XCB Render 开发文件（Debian 包 `libxcb-render0-dev`）。本机运行路径见 [CURRENT-STATE](CURRENT-STATE.md)，早期构建记录保留原日期。
 
 当前唯一基线和重启状态见 [CURRENT-STATE](CURRENT-STATE.md)。
 

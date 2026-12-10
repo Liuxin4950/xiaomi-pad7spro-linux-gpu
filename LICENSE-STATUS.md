@@ -1,6 +1,6 @@
 # 许可证状态
 
-GPU 桥接当前版本为 r3.7。[发行范围和配套 X11 身份](docs/r3.7-release.md)
+GPU 桥接当前版本为 r4.0。[发行范围和配套 X11 身份](docs/r4.0-release.md)
 
 组件许可核对记录始于 2026-10-07。桥接源码版本由 `sources.lock.json` 的 `bridge_version` 字段定义。各第三方组件的声明继续按下文处理。
 

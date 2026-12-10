@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "bridge_version": "3.7",
+  "bridge_version": "4.0",
   "git_sources": [
     {
       "name": "libhybris",

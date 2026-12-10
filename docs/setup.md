@@ -1,6 +1,6 @@
 # 安装与更换 Termux
 
-当前桥接版本为 r3.7。配套 APK、XFCE 设置与验证范围见[发布说明](r3.7-release.md)，已部署设备的实际路径见[当前状态](CURRENT-STATE.md)。
+当前桥接版本为 r4.0。配套 APK、XFCE 设置与验证范围见[发布说明](r4.0-release.md)，已部署设备的实际路径见[当前状态](CURRENT-STATE.md)。
 
 ## 换 Termux，保留已有 Debian/rootfs
 

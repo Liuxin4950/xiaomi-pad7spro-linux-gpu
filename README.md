@@ -2,7 +2,7 @@
 
 让已 root 的小米平板 7S Pro 中的 Debian arm64 chroot 图形软件调用 Android 原厂 Mali Vulkan 驱动，并通过 Termux:X11 显示。
 
-**当前版本为 r3.7。** 本版修复了透明窗口的黑底。平板上的 Codex 宠物窗口已通过用户实测，Linux 桥接与 Termux:X11 保留从 Mali 输出到窗口缓冲的透明通道。[r3.7 发布说明](docs/r3.7-release.md)
+**当前版本为 r4.0。** 在 r3.7 透明窗口修复基础上，Termux:X11 present3 修复 Mali Vulkan 导入 pixmap 的零行距问题。用户在平板重启后确认 Qoder 与 Chromium 纯色窗口恢复正常。具体构建身份和验证范围见 [r4.0 发布说明](docs/r4.0-release.md)。
 
 换 Termux 并保留 Debian/rootfs 时，在发布包解压目录运行：
 

@@ -1,6 +1,6 @@
 # 当前状态（2026-12-10）
 
-**平板的 Linux GPU 桥接已定版为 r3.7，用户确认 Codex 宠物黑底消失。** Linux 侧沿用已实测的 argb1 构建，Termux:X11 已更新至 present3 并通过用户复测。此前已核对 Linux 入口、Termux:X11 进程映射和 XFCE 合成器。IDEA 日常编辑器闪烁仍待用户实测。[r3.7 发布说明](r3.7-release.md)
+**平板的 Linux GPU 桥接版本现命名为 r4.0。** Linux 侧沿用已实测的 argb1 构建，Termux:X11 已更新至 present3。用户确认重启后 Qoder 和 Chromium 纯色窗口问题修复。IDEA 日常编辑器闪烁仍待用户实测。[r4.0 发布说明](r4.0-release.md)
 
 **12 月 10 日，用户已安装并重启到 Termux:X11 present3，在平板日常使用中确认 Qoder 和 Chromium 纯色窗口问题修复。** 修复针对导入的 Mali Vulkan pixmap 行距为零：Qoder 的 1294×837 pixmap 曾将 837 行都显示成首行，Chromium 的 975 像素宽缓冲也报告零行距。补丁 0020 在首次 CPU 映射时读取并校验 Android 实际行距，再传给 X server 的复制操作。
 

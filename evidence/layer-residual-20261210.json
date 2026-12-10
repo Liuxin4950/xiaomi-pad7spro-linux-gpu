@@ -1,0 +1,217 @@
+{
+  "schema": "layer-residual-evidence/v1",
+  "task": "T2 实机只读采集窗口层级与运行身份证据（ChatGPT/Codex 窗口隐藏后旧画面残留/输入无效/闪烁）",
+  "collector": "研究代理B-实机证据",
+  "mode": "read-only",
+  "collected_at": "2026-12-10T01:09:50+08:00",
+  "collected_at_final": "2026-12-10T01:13:16+08:00",
+  "host": "Xiaomi Pad 7S Pro / Debian chroot（本机直接执行，非远程）",
+  "uid": "0(root)",
+  "constraints_observed": [
+    "未重启/停止 X11 或 XFCE",
+    "未 pkill",
+    "未安装/替换 APK",
+    "未改动系统分区或 SELinux",
+    "未执行 hide/unmap/点击等会影响用户会话的操作；xdotool 仅使用 search 只读查询",
+    "所有采集命令均带 timeout 限时",
+    "除本证据文件外未写仓库文件；截图/窗口树输出保存在 /tmp/evi/"
+  ],
+
+  "environment": {
+    "DISPLAY": ":1.0",
+    "X_root_geometry": "3200x2054 depth 24 planes",
+    "screens": 1,
+    "X_extensions_present": ["BIG-REQUESTS","Composite","DAMAGE","DOUBLE-BUFFER","DRI3","GLX","Generic Event Extension","MIT-SCREEN-SAVER","MIT-SHM","Present","RANDR","RECORD","RENDER","SHAPE","SYNC","X-Resource","XC-MISC","XFIXES","XINERAMA","XInputExtension","XKEYBOARD","XTEST","XVideo"],
+    "X_extensions_note": "Composite / DAMAGE / Present(XPresent) / DRI3 / RENDER 均存在；XPresent 扩展在位（vblank_mode=xpresent 有底层支持）",
+    "dev_mali0": "crw-rw-rw- 1 1000 1003 10, 295 /dev/mali0",
+    "gpu_run_target": "/usr/local/bin/gpu-run -> /opt/pad7spro-gpu-r36-argb1/bin/gpu-run"
+  },
+
+  "apk_identity": {
+    "package": "com.termux.x11",
+    "pm_path": "执行 /system/bin/pm path com.termux.x11 返回 'error: too many arguments. Expected 1 argument but got 3.'（/system/bin/pm 为 'cmd package \"$@\"' 包装，chroot 内调用异常，改用 dumpsys）",
+    "pm_list_packages": "/system/bin/pm list packages 无输出（同上包装问题）",
+    "dumpsys_codePath": "/data/app/~~vG-PjeFgwG8fE1pW3ccpNQ==/com.termux.x11-UK1--pyLW_f_h-ni2ud46Q==",
+    "versionName": "1.03.01-d55f1b7-gpu-r3.6-argb1",
+    "versionCode": 15,
+    "minSdk": 24,
+    "targetSdk": 34,
+    "primaryCpuAbi": "arm64-v8a",
+    "lastUpdateTime": "2026-12-01 00:01:50",
+    "firstInstallTime": "2026-08-01 02:44:19",
+    "base_apk_path_via_proc": "/proc/28567/root/data/app/~~vG-PjeFgwG8fE1pW3ccpNQ==/com.termux.x11-UK1--pyLW_f_h-ni2ud46Q==/base.apk",
+    "base_apk_inode": "3108728 (device fe:4b, 见 /proc/28567/maps 中 74b9c39000 起映射)",
+    "base_apk_size_bytes": 22556527,
+    "base_apk_mtime": "2026-12-01 00:01",
+    "base_apk_sha256_actual": "b62b3ca2460370d6eda0fbb797d027d510bb008d96a674a6059298265ec71d66",
+    "release_json_r3_7": {
+      "path": "/opt/pad7spro-gpu-release-test/releases/r3.7/release.json (与 /opt/pad7spro-gpu-r36-argb1/release.json 一致)",
+      "version": "r3.7",
+      "prefix": "/opt/pad7spro-gpu-r36-argb1",
+      "status": "released",
+      "apk_sha256": "b62b3ca2460370d6eda0fbb797d027d510bb008d96a674a6059298265ec71d66",
+      "formal_release_completed": true,
+      "x11_version_name": "1.03.01-d55f1b7-gpu-r3.6-argb1",
+      "release_scope": "GPU bridge with verified ARGB windows"
+    },
+    "identity_match": "实际加载 base.apk 的 sha256 与 release.json r3.7 apk_sha256 完全一致；版本名一致。当前运行的是 r3.6-argb1 构建（r3.7 以该构建为其 released 产物）。"
+  },
+
+  "processes": {
+    "termux_x11_server": {
+      "pid": 28567,
+      "comm": "main",
+      "cmdline": "termux-x11 com.termux.x11 :1 -ac -dpi 120 -max-fps 120",
+      "parent": 28137,
+      "role": "Termux:X11 native X server（lorie 后端，自建 :1 显示）",
+      "mali_map_count": 12,
+      "gpu_libs": ["/vendor/lib64/egl/libGLES_mali.so","/system/lib64/libEGL.so","/system/lib64/libvulkan.so"],
+      "base_apk_inode_loaded": 3108728,
+      "note": "server 进程直接加载厂商 Mali GLES 与 libvulkan，并经 /dev/mali0 做 GPU 呈现"
+    },
+    "termux_x11_android_ui": {
+      "pid": 28656,
+      "comm": "com.termux.x11",
+      "parent": 1527,
+      "role": "Android 端 com.termux.x11 应用 UI / SurfaceView 宿主进程",
+      "mali_map_count": 130
+    },
+    "xfce4_session": {"pid": 28773, "comm": "xfce4-session"},
+    "xfwm4": {
+      "pid": 28919,
+      "comm": "xfwm4",
+      "role": "窗口管理器（_NET_SUPPORTING_WM_CHECK=0xa00032 'Xfwm4'）",
+      "mali_map_count": 0,
+      "loaded_composite_libs": ["/usr/lib/aarch64-linux-gnu/libXpresent.so.1.0.0","/usr/lib/aarch64-linux-gnu/libXcomposite.so.1.0.0"],
+      "note": "xfwm4 链接了 XPresent/Xcomposite，但进程未映射 /dev/mali0（不直接使用 Mali GPU）"
+    },
+    "desktop_launcher": {"pid": 28137, "cmdline": "bash /data/data/com.termux/files/home/mali-work/desktop-zink.sh"},
+    "codearts_agent_main": {"pid": 30319, "role": "CodeArts Agent(Electron) 主进程，本助手宿主；未加载任何 GPU/EGL/Vulkan 库"},
+    "codearts_agent_gpu": {
+      "pid": 30415,
+      "cmdline_flags": ["--type=gpu-process","--use-gl=angle","--use-angle=vulkan"],
+      "role": "CodeArts Agent GPU 进程（ANGLE-on-Vulkan）",
+      "mali_map_count": 1948,
+      "gpu_libs": ["/usr/share/codearts-agent/libEGL.so","/usr/share/codearts-agent/libGLESv2.so","/usr/share/codearts-agent/libvulkan.so.1","/vendor/lib64/egl/libGLES_mali.so","/usr/lib/aarch64-linux-gnu/libgbm.so.1.0.0"],
+      "swiftshader_present": false
+    }
+  },
+
+  "compositor": {
+    "xfconf_use_compositing": true,
+    "xfconf_vblank_mode": "xpresent",
+    "xfconf_sync_to_vblank": "属性不存在",
+    "xfconf_box_move": false,
+    "xfconf_box_resize": false,
+    "_NET_WM_CM_S0": "not found（root 属性不存在）",
+    "_NET_WM_CM_S1": "no such atom on any window",
+    "_NET_SUPPORTING_WM_CHECK": "0xa00032 (Xfwm4)",
+    "interpretation": "xfconf 声明合成开启且 vblank_mode=xpresent，但运行期 _NET_WM_CM_S0 无所有者，说明当前 screen 0 上没有活动的 X composite selection owner，即 xfwm4 合成器在运行态未真正接管/未激活。此为窗口 unmap 后缺少合成层兜底、旧画面残留的重要环境前提（需 A/C 从 lorie present/damage 路径进一步佐证）。",
+    "caveat": "CM_Sn 中的 n 为 X screen number（本机为 0），非 display number :1；已同时核对 _NET_WM_CM_S0 与 _NET_WM_CM_S1。"
+  },
+
+  "window_stack_and_tree": {
+    "_NET_CLIENT_LIST_STACKING_order_bottom_to_top": ["0xe00007","0x1400004","0x100000a","0x1000003","0x1000156"],
+    "_NET_ACTIVE_WINDOW": "0x1400004",
+    "full_tree_dump_file": "/tmp/evi/xwininfo_tree.txt (162 行, xwininfo -root -tree)",
+    "root_children_count": 39,
+    "clients": [
+      {
+        "id": "0xe00007",
+        "name": "桌面",
+        "wm_class": ["xfdesktop","Xfdesktop"],
+        "geometry": "3200x2054+0+0",
+        "depth": 24,
+        "visual": "0x3bb TrueColor",
+        "map_state": "IsViewable",
+        "override_redirect": false,
+        "net_wm_state": ["_NET_WM_STATE_STICKY","_NET_WM_STATE_SKIP_PAGER","_NET_WM_STATE_SKIP_TASKBAR"],
+        "wm_state": "Normal",
+        "stack_position": "bottom(桌面层)"
+      },
+      {
+        "id": "0x1400004",
+        "name": "Space - CodeArts Agent",
+        "wm_class": ["codearts-agent","codearts-agent"],
+        "geometry": "3200x1974+0+0",
+        "depth": 24,
+        "visual": "0x21 TrueColor",
+        "map_state": "IsViewable",
+        "override_redirect": false,
+        "wm_state": "Normal",
+        "net_wm_state": ["_NET_WM_STATE_MAXIMIZED_HORZ","_NET_WM_STATE_MAXIMIZED_VERT","_NET_WM_STATE_FOCUSED"],
+        "hidden_state": "无 _NET_WM_STATE_HIDDEN（当前可见/聚焦）",
+        "transient_for": "无",
+        "colormap": "0x20 (installed)",
+        "stack_position": "桌面之上、面板之下"
+      },
+      {"id":"0x100000a","name":"xfce4-panel","wm_class":["xfce4-panel","Xfce4-panel"],"geometry":"82x516+3354+748","depth":32,"visual":"0x3bb TrueColor(ARGB)","map_state":"IsViewable","override_redirect":false},
+      {"id":"0x1000003","name":"xfce4-panel","wm_class":["xfce4-panel","Xfce4-panel"],"geometry":"3200x80+0+1974","depth":32,"visual":"0x3bb TrueColor(ARGB)","map_state":"IsViewable","override_redirect":false},
+      {"id":"0x1000156","name":"xfce4-panel","wm_class":["xfce4-panel","Xfce4-panel"],"geometry":"6x516+3194+748","depth":32,"visual":"0x3bb TrueColor(ARGB)","map_state":"IsViewable","override_redirect":false,"stack_position":"top"}
+    ],
+    "auxiliary_codearts_windows": [
+      {"id":"0x1800003","geometry":"400x400+0+0","depth":24,"visual":"0x3bb TrueColor","map_state":"IsUnMapped","override_redirect":false,"wm_state":"not found","note":"未映射的辅助/占位窗口，非可见界面"},
+      {"id":"0x1800001","geometry":"20x20+20+20","depth":24,"map_state":"未见于 client list，辅助窗口"}
+    ],
+    "xfwm4_frame_windows": ["0xa00032 'Xfwm4' (10x10 -1000,-1000)","0xa00036..0xa00039 装饰边框条(1px/3200x1)"]
+  },
+
+  "target_windows_chatgpt_codex": {
+    "result": "在采集时刻的 :1.0 显示上未发现 ChatGPT 或 Codex 窗口",
+    "evididence": [
+      "xdotool search --name 'chatgpt'/'ChatGPT'/'codex'/'Codex' 均无返回",
+      "xdotool search --class 'chatgpt'/'codex' 均无返回",
+      "xwininfo -root -tree 内无标题/类名含 chatgpt/codex 的窗口",
+      "_NET_CLIENT_LIST_STACKING 仅含 xfdesktop/codearts-agent/xfce4-panel",
+      "ps 全量无 chatgpt/codex 进程；仅有 codearts-agent（本助手/IDE）及其子进程"
+    ],
+    "identified_equivalent": "用户所指『本助手/Codex 窗口』在本机最可能对应 codearts-agent 主窗口 0x1400004 'Space - CodeArts Agent'（WM_CLASS codearts-agent），本次以该窗口作为对照实测对象；但必须说明：当前不存在名为 ChatGPT/Codex 的独立窗口或进程。",
+    "note": "未采集到 ChatGPT/Codex 专属 depth/visual/override-redirect，因该窗口当前不存在，不做杜撰。"
+  },
+
+  "renderer": {
+    "conclusion": "链路为真 GPU（Mali）。X11 呈现由 Termux:X11 native server(28567) 经 /vendor/lib64/egl/libGLES_mali.so + libvulkan + /dev/mali0 完成；应用侧 CodeArts Agent 的 GPU 进程(30415) 走 ANGLE(libEGL/libGLESv2 → libvulkan.so.1) on Vulkan，最终落到 /vendor/lib64/egl/libGLES_mali.so 与 /dev/mali0，未见 SwiftShader 软件回退。",
+    "termux_x11_server_pid": 28567,
+    "termux_x11_server_mali_maps": 12,
+    "termux_x11_server_libs": ["/vendor/lib64/egl/libGLES_mali.so","/system/lib64/libEGL.so","/system/lib64/libvulkan.so"],
+    "codearts_gpu_pid": 30415,
+    "codearts_gpu_mali_maps": 1948,
+    "codearts_gpu_libs": ["/usr/share/codearts-agent/libEGL.so","/usr/share/codearts-agent/libGLESv2.so","/usr/share/codearts-agent/libvulkan.so.1","/vendor/lib64/egl/libGLES_mali.so","/usr/lib/aarch64-linux-gnu/libgbm.so.1.0.0"],
+    "codearts_frontend_ui_pid": 28656,
+    "codearts_frontend_mali_maps": 130,
+    "xfwm4_pid": 28919,
+    "xfwm4_mali_maps": 0,
+    "no_libsysvk_note": "未在相关进程 maps 中看到 libsysvk/libhybris 命名映射；GPU 走原生 libGLES_mali.so + libvulkan.so，属厂商直通而非 hybris 转译层（如有 hybris 由宿主命名空间另计）"
+  },
+
+  "logs": {
+    "termux_x11_server_stdout_log": "/tmp/debian-x11.log —— 0 字节（空），无 present/damage/unmap 文本",
+    "termux_files_tmp": "/proc/28567/root/data/data/com.termux/files/usr/tmp 存在但无 termux-x11 专用日志；.termux 下仅 shell 链接与 termux.properties",
+    "logcat_readonly": "logcat -d 可读（有系统日志），但以 termux|x11|lorie|CopyFallback|present|damage|Surface 关键词过滤无匹配记录（termux-x11 native 未向 logcat 打点，或日志已滚动）",
+    "dmesg_mali": "dmesg 未输出 mali/kbase 相关近期行（可能受权限或日志级别限制）",
+    "conclusion": "本机当前没有可用的 present/CopyFallback/damage 运行日志，无法从日志侧定位 unmap/hide 残留；需 A/C 从源码路径分析或后续开启日志复现。"
+  },
+
+  "pixel_baseline": {
+    "capture_command": "xwd -root -silent > /tmp/evi/root.xwd",
+    "file": "/tmp/evi/root.xwd (26294379 bytes, 3200x2054 depth24)",
+    "xwd_header": "header_size=107 depth=24 width=3200 height=2054 bits_per_pixel=24 bytes_per_line=12800 byte_order=0(LSBFirst) ncolors=256 visual_class=5(TrueColor) masks R=0xff0000 G=0xff00 B=0xff",
+    "sample_points_note": "屏幕当前被 codearts-agent 全屏深色界面覆盖：中心(1600,1000)≈深灰、四角与边缘为深色/黑，无可见的大面积异常残留色块（此为单帧基线，非 unmap 前后对比）",
+    "sample_raw": ["(1600,1000)~0x262626 深灰","(1600,200)~0x1a1a1a","(10,10)略偏色(受LSB解析影响)","右边缘(3199,*)读0(边界)"]
+  },
+
+  "relation_to_argb1_present1": {
+    "deployed_build": "r3.6-argb1（versionName 1.03.01-d55f1b7-gpu-r3.6-argb1，sha256 b62b3ca2…，lastUpdate 2026-12-01 00:01）经 r3.7 release 正式化，prefix=/opt/pad7spro-gpu-r36-argb1",
+    "gpu_run_prefix_match": "gpu-run → /opt/pad7spro-gpu-r36-argb1/bin/gpu-run，与该 prefix 的 release.json(version r3.7) 一致",
+    "present1_candidate": "任务说明 HEAD 的 present1 候选未部署；本机实际运行库为该 r36-argb1 前缀（非 build/r3.7-present1-20261204）。当前实机不具备 present1 补丁的行为，因此本机残留现象对应的是 r3.6-argb1 的 present/damage 路径。",
+    "argb1_relevance": "xfce4-panel 等窗口为 depth32/ARGB visual，与 argb1 的 32 位窗口透明/呈现路径相关；而 codearts-agent 主窗口 depth24。"
+  },
+
+  "uncollected": [
+    {"item":"ChatGPT/Codex 窗口的 depth/visual/override-redirect/transient-for/WM_STATE_HIDDEN","reason":"采集时刻 :1.0 上不存在 ChatGPT/Codex 窗口与进程，无法采集；以 codearts-agent 主窗口 0x1400004 作为对照"},
+    {"item":"unmap/hide 前后窗口树与像素差对比","reason":"任务约束禁止执行 hide/unmap/点击等影响用户会话的操作；仅采集了单帧当前窗口树(xwininfo tree)与单帧屏幕截图(root.xwd)作为基线，未做前后对比"},
+    {"item":"termux-x11 present/CopyFallback/damage 运行日志","reason":"/tmp/debian-x11.log 为 0 字节；logcat 无 termux-x11 native 打点匹配；无可用日志"},
+    {"item":"pm path / pm list packages 直接输出","reason":"/system/bin/pm 为 cmd package 包装脚本，chroot 内调用报 'too many arguments' / 无输出；改用 dumpsys package 获得等价信息（codePath/versionName 等）"},
+    {"item":"hybris/WSL 专用映射统计","reason":"相关进程 maps 中未见 libhybris/libsysvk 命名映射，GPU 为原生 libGLES_mali + libvulkan 直通"}
+  ]
+}
